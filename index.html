@@ -128,7 +128,7 @@
     <span data-stage aria-live="polite">Above the table</span>
   </div>
   <div class="pinball-viewport"><canvas data-view role="img" aria-label="A first-person view from inside a pinball. Hit the raised pop bumpers, side targets, clown and UFO to score points.">Pinball perspective study.</canvas><div class="score-alert" data-award hidden></div><button type="button" class="paddle-control paddle-left" data-paddle="-1" aria-label="Hold left paddle" aria-pressed="false">LEFT</button><button type="button" class="paddle-control paddle-right" data-paddle="1" aria-label="Hold both right paddles" aria-pressed="false">RIGHT</button></div>
-  <label class="form-label" data-timeline-label>Replay · A left · D both purple flippers
+  <label class="form-label" data-timeline-label><span>Replay<span class="key-hint"> · A left · D both purple flippers</span></span>
     <input class="form-range" data-seek type="range" min="0" max="300" step="0.01" value="0" aria-label="Scrub the shell entry, cockpit, right-side launch and ride">
   </label>
 </div>
@@ -163,6 +163,11 @@
   #inside-pinball-study [data-newball] { display:none; }
   #inside-pinball-study[data-phase="inside"] [data-newball] { display:inline-flex; }
   #inside-pinball-study [data-timeline-label] { display:grid; gap:calc(var(--font-size-base) * .35); }
+  @media (pointer:coarse), (hover:none) and (max-width:1024px) {
+    #inside-pinball-study .key-hint { display:none; }
+    #inside-pinball-study:not([data-paused]) { grid-template-rows:auto minmax(0,1fr); }
+    #inside-pinball-study:not([data-paused]) [data-timeline-label] { display:none; }
+  }
 </style>
 <script type="module">
 import {classifyImpact,drawImpactCue,IMPACT_SECONDS} from './impact-cue.mjs?v=5bd84cd3498e';
@@ -1260,7 +1265,7 @@ function createCabinet(classify,buttons) {
     if(above.textContent!==overviewButtonLabel)above.textContent=overviewButtonLabel;
   }
   function resize(){const rect=canvas.getBoundingClientRect();width=Math.max(240,rect.width);height=Math.max(140,rect.height);dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);palette();draw();}
-  function label(){play.textContent=playing?'Pause':overviewAnimating?(overviewTarget?'Continue':'Pause'):overview>0?'Continue':game.state.drained?'New ball':time===0?'Enter the ball':'Continue';above.textContent=time>=ENTRY?'Overview':'Above table';}
+  function label(){root.toggleAttribute('data-paused',!playing&&!overviewAnimating&&!finished&&time>0);play.textContent=playing?'Pause':overviewAnimating?(overviewTarget?'Continue':'Pause'):overview>0?'Continue':game.state.drained?'New ball':time===0?'Enter the ball':'Continue';above.textContent=time>=ENTRY?'Overview':'Above table';}
   function pause(){sound.stop();playing=false;releaseControls();cancelAnimationFrame(raf);last=0;label();}
   function clearOverview(){cancelAnimationFrame(raf);overview=0;overviewTarget=0;overviewAnimating=false;last=0;}
   function startPlaying(){titleScreen.hidden=true;root.inert=false;playing=true;last=0;label();raf=requestAnimationFrame(animate);}

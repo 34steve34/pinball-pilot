@@ -1,6 +1,6 @@
 // Each build precaches the exact HTML and module URLs it imports. Let the
 // previous worker finish its games before replacing that cache.
-const version='bfa28311ae07e898';
+const version='5bdb5db2a8fb2cf1';
 const prefix='pinball-pilot:'+self.registration.scope+':';
 const cacheName=prefix+version;
 const urls=["index.html","aim.html","impacts.html","app.webmanifest","driver.svg","pilot-192.png","pilot-512.png","pilot-maskable.png","pilot-180.png","install.js","travel-heading.mjs?v=070e8314dd84","table-physics.mjs?v=15d57cf4bc13","aim-physics.mjs?v=a2968feeba6b","impact-cue.mjs?v=5bd84cd3498e","aim-practice.mjs?v=f42a569cdc0a","impact-preview.mjs?v=f3337a2f37d7"].map(path=>new URL(path,self.registration.scope).href);
