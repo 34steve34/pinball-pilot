@@ -48,11 +48,71 @@
       <h1 id="pilot-title"><span>PINBALL</span><b>PILOT</b></h1>
       <p class="tagline">Be the ball</p>
       <button class="launch" data-enter>Enter the ball</button>
+      <div class="pilot-links">
+      <button class="install" data-guide aria-haspopup="dialog">How to play</button>
       <button class="install" data-install hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Install app</button>
+      </div>
       <p data-help hidden role="status"></p>
     </div>
   </div>
 </section>
+<dialog id="pilot-guide" aria-labelledby="guide-heading">
+  <header>
+    <div><small>PINBALL PILOT <span>v0.1.0</span></small>
+      <h2 id="guide-heading">How to play</h2></div>
+    <button type="button" aria-label="Close guide" data-guide-close>×</button>
+  </header>
+  <p>You get three balls. Each launches automatically. Your view turns with the ball.</p>
+  <div class="guide-buttons">
+    <div><svg viewBox="0 0 76 28" aria-hidden="true"><path d="M13 14 65 20" stroke-width="14"/><circle cx="13" cy="14" r="11"/><circle class="hinge" cx="13" cy="14" r="4"/></svg>
+      <div><b>Left<span class="key-hint"> · A</span></b><span>Both purple paddles</span></div></div>
+    <div><svg viewBox="0 0 76 28" aria-hidden="true"><path d="M63 14 11 20" stroke-width="14"/><circle cx="63" cy="14" r="11"/><circle class="hinge" cx="63" cy="14" r="4"/></svg>
+      <div><b>Right<span class="key-hint"> · D</span></b><span>Orange paddle</span></div></div>
+  </div>
+  <p><strong>Time your flip.</strong> As the paddles approach, tap the matching color to avoid the drain. Release to reset. Start at the middle line, then flip earlier or later to aim.</p>
+  <p><strong>Chase the bonuses.</strong> Hit the clown for 1,000. Catch the UFO or light all six side targets for 2,000.</p>
+  <p><strong>Lost your bearings?</strong> Tap Overview to pause above the table, then Continue to return.</p>
+  <footer><span>Tap <b>?</b> to reopen this guide.</span><button type="button" class="launch" data-guide-action autofocus>Enter the ball</button></footer>
+</dialog>
+<style>
+  #pilot-guide { color-scheme:dark; width:min(620px,94vw); max-width:calc(100vw - 20px); max-height:calc(100dvh - 20px); padding:clamp(14px,3vmin,23px); background:linear-gradient(140deg,#12385c,#071731 75%); color:#dcedff; border:1px solid #70cdfd69; border-radius:22px; box-shadow:0 20px 65px #020a20aa; overscroll-behavior:contain; font-size:clamp(14px,1.9vmin,16px); }
+  #pilot-guide::backdrop { background:#020919c7; }
+  #pilot-guide header,#pilot-guide footer { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  #pilot-guide small { color:#9cefff; letter-spacing:.14em; font-size:11px; font-weight:800; }
+  #pilot-guide small span { letter-spacing:.035em; margin-left:.5em; color:#c4d8f4; }
+  #pilot-guide h2 { color:white; margin:0; font:bold 1.8em/1.13 system-ui; letter-spacing:-.036em; }
+  #pilot-guide p {margin:.85em 0;}
+  #pilot-guide strong { color:#fff; }
+  #pilot-guide button {cursor:pointer;}
+  #pilot-guide button:focus-visible {outline:2px solid white;outline-offset:2px}
+  #pilot-guide [data-guide-close] { background:#071b39; border:1px solid #7ad9ff66; color:white; border-radius:50%; height:40px; width:40px; font:400 26px/1 system-ui; }
+  .guide-buttons { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .guide-buttons>div { display:flex; align-items:center; gap:10px; padding:10px; background:#081b37; border:1px solid #627ba3a6; border-radius:13px; color:#cca4ff; }
+  .guide-buttons>div+div { color:#ffb26b; }
+  .guide-buttons b {display:block; font-size:1.12em;}
+  .guide-buttons div>span {color:#e8f2ff; font-size:.92em;}
+  .guide-buttons svg { width:25%; stroke:currentColor; fill:currentColor; stroke-linecap:round; }
+  .guide-buttons .hinge {fill:#102043;}
+  #pilot-guide footer {padding:4px 0 6px;}
+  #pilot-guide footer span {font-size:.9em; color:#abdcff;}
+  #pilot-guide .launch { width:auto; padding:0 1.2em; font-size:1.02em; flex-shrink:0; }
+  @media (pointer:coarse),(hover:none) and (max-width:1024px) { #pilot-guide .key-hint {display:none;} }
+  @media (max-width:500px) {
+    .guide-buttons>div {flex-direction:column; gap:4px; text-align:center; padding:8px 3px;}
+    .guide-buttons svg {width:54px;}
+  }
+  @media (orientation:landscape) and (max-height:520px) {
+    #pilot-guide {width:min(840px,96vw); padding:10px 16px; font-size:14px; line-height:1.25;}
+    #pilot-guide header>div {display:flex; align-items:baseline; flex-direction:row-reverse; gap:16px;}
+    #pilot-guide h2 {font-size:1.5em;}
+    #pilot-guide p {margin:.52em 0;}
+    .guide-buttons>div {padding:5px 12px;}
+    .guide-buttons svg {width:52px;}
+    .guide-buttons b {display:inline;margin-right:10px;}
+    #pilot-guide footer {padding-top:0;}
+  }
+</style>
+
 <section class="pilot-screen" data-result aria-labelledby="result-heading" hidden>
   <div class="launch-panel">
     <img class="pilot" alt="" src="./driver.svg">
@@ -86,6 +146,9 @@
   .launch { background:#ffb642; color:#111b30; width:min(100%,270px); font-size:clamp(16px,2.5vw,21px); min-height:clamp(44px,7dvh,60px); box-shadow:inset 0 2px #ffdf8f,0 5px #d4511d,0 8px 18px #01081899; }
   .launch:active { transform:translateY(3px); box-shadow:0 2px #d4511d; }
   .install { color:#b3efff; background:none; font-size:.9375rem; font-weight:600; }
+  .pilot-links { display:flex; align-items:center; justify-content:center; gap:clamp(4px,2vw,18px); }
+  .pilot-links .install { white-space:nowrap; padding-inline:5px; font-size:clamp(13px,2.1vw,15px); }
+  .pilot-links [data-guide] { color:white; }
   .launch-menu button:focus-visible { outline:3px solid #fff; outline-offset:5px; }
   .launch-menu p:not(.tagline) { margin:0; font-size:.9375rem; line-height:1.45; color:#aaeaff; }
   [data-result] .launch-menu { gap:clamp(8px,2dvh,18px); }
@@ -116,7 +179,7 @@
   <div class="viz-controls">
     <button type="button" class="btn btn-primary" data-play>Enter the ball</button>
     <button type="button" class="btn" data-above>Above table</button>
-    <button type="button" class="btn" data-newball>Restart game</button>
+    <button type="button" class="btn" data-newball aria-label="Restart game">Restart<span class="restart-extra">&nbsp;game</span></button>
     <button type="button" class="btn pilot-sound" data-sound aria-label="Sound" aria-pressed="true" title="Mute sound">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
         <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/>
@@ -124,11 +187,12 @@
         <path class="silent" d="m16 9 6 6m0-6-6 6"/>
       </svg>
     </button>
+    <button type="button" class="btn guide-icon" data-guide aria-label="How to play" title="How to play" aria-haspopup="dialog">?</button>
     <div class="score-board"><b data-ball-number>Ball 1/3</b><strong data-score>0</strong><span>PTS</span><span data-bank aria-label="Side targets hit">○○○ ○○○</span></div>
     <span data-stage aria-live="polite">Above the table</span>
   </div>
-  <div class="pinball-viewport"><canvas data-view role="img" aria-label="A first-person view from inside a pinball. Hit the raised pop bumpers, side targets, clown and UFO to score points.">Pinball perspective study.</canvas><div class="score-alert" data-award hidden></div><button type="button" class="paddle-control paddle-left" data-paddle="-1" aria-label="Hold left paddle" aria-pressed="false">LEFT</button><button type="button" class="paddle-control paddle-right" data-paddle="1" aria-label="Hold both right paddles" aria-pressed="false">RIGHT</button></div>
-  <label class="form-label" data-timeline-label><span>Replay<span class="key-hint"> · A left · D both purple flippers</span></span>
+  <div class="pinball-viewport"><canvas data-view role="img" aria-label="A first-person view from inside a pinball. Hit the raised pop bumpers, side targets, clown and UFO to score points.">Pinball perspective study.</canvas><div class="score-alert" data-award hidden></div><button type="button" class="paddle-control paddle-left" data-paddle="1" aria-label="Left · Hold both purple paddles" aria-pressed="false">LEFT</button><button type="button" class="paddle-control paddle-right" data-paddle="-1" aria-label="Right · Hold orange paddle" aria-pressed="false">RIGHT</button></div>
+  <label class="form-label" data-timeline-label><span>Replay<span class="key-hint"> · A left (both purple) · D right (orange)</span></span>
     <input class="form-range" data-seek type="range" min="0" max="300" step="0.01" value="0" aria-label="Scrub the shell entry, cockpit, right-side launch and ride">
   </label>
 </div>
@@ -143,6 +207,12 @@
     #inside-pinball-study .viz-controls {gap:4px;}
     #inside-pinball-study .btn:not(.pilot-sound) {font-size:.8125rem;padding-inline:7px;}
   }
+  #inside-pinball-study .guide-icon { width:40px; padding:0; font-size:1.15rem; font-weight:750; cursor:pointer; }
+  @media(max-width:440px),(max-width:660px) and (orientation:landscape) {
+    #inside-pinball-study .restart-extra { display:none; }
+    #inside-pinball-study .viz-controls {gap:4px;}
+    #inside-pinball-study .btn:not(.pilot-sound,.guide-icon) {padding-inline:7px;}
+  }
   .pinball-viewport { position:relative; min-height:0; height:100%; }
   .score-board { display:flex; align-items:baseline; gap:6px; font-size:.75rem; color:var(--muted-foreground); white-space:nowrap; font-variant-numeric:tabular-nums; }
   .score-board [data-ball-number] { font-size:.875rem; color:var(--foreground); margin-right:.45rem; }
@@ -155,8 +225,8 @@
   .score-alert[data-docked]::after { content:""; position:absolute; bottom:6px; left:6%; height:4px; width:88%; background:linear-gradient(to right,#72f3ba var(--charge),#3f6065 var(--charge)); border-radius:2px; }
   .score-alert[hidden] { display:none; }
   .paddle-control { position:absolute; bottom:1.5%; width:clamp(72px,12vw,116px); height:clamp(48px,12vh,76px); border-radius:50%; border:3px solid color-mix(in srgb,var(--foreground) 60%,var(--background)); color:white; font:750 .875rem system-ui; box-shadow:0 5px 0 color-mix(in srgb,var(--foreground) 65%,var(--background)),inset 0 3px 0 #ffffff66; touch-action:none; user-select:none; opacity:0; pointer-events:none; }
-  .paddle-left { left:3%; background:var(--orange); }
-  .paddle-right { right:3%; background:var(--purple); }
+  .paddle-left { left:3%; background:var(--purple); }
+  .paddle-right { right:3%; background:var(--orange); }
   [data-phase="inside"] .paddle-control { opacity:1; pointer-events:auto; }
   #inside-pinball-study[data-overview]:not([data-overview="inside"]) .paddle-control { opacity:0; pointer-events:none; }
   .paddle-control[aria-pressed="true"] { transform:translateY(4px); box-shadow:0 1px 0 var(--foreground),inset 0 2px 8px #0005; filter:brightness(1.2); }
@@ -1032,7 +1102,7 @@ function createCabinet(classify,buttons) {
     panel('lumbar pillow',[[-.21,-.015,-.32],[.21,-.015,-.32],[.22,-.05,-.13],[.16,-.065,-.09],[-.16,-.065,-.09],[-.22,-.05,-.13]],'ink',.66,1.5,'seatFabric');
     for(const side of [-1,1]){
       const arm=rounded(side<0?-.47:.35,.015,side<0?-.35:.47,.40,-.16,.045);panel('armrest',arm,'ink',.60,1.8,'seatFabric');
-      panel(side<0?'left paddle button':'right paddle button',ring(side*.41,.12,-.145,.075,28),side<0?'leftFlipper':'rightFlipper',.85,2);
+      panel(side<0?'left paddle button':'right paddle button',ring(side*.41,.12,-.145,.075,28),side<0?'rightFlipper':'leftFlipper',.85,2);
       panel('button rim',ring(side*.41,.12,-.15,.092,28),'ink',.16,1.5);
       panel('arm support',[[side*.39,.12,-.17],[side*.43,.12,-.17],[side*.40,.18,-.53],[side*.36,.18,-.53]],'ink',.48,1.3,'seatFabric');
     }
@@ -1265,7 +1335,7 @@ function createCabinet(classify,buttons) {
     if(above.textContent!==overviewButtonLabel)above.textContent=overviewButtonLabel;
   }
   function resize(){const rect=canvas.getBoundingClientRect();width=Math.max(240,rect.width);height=Math.max(140,rect.height);dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);palette();draw();}
-  function label(){root.toggleAttribute('data-paused',!playing&&!overviewAnimating&&!finished&&time>0);play.textContent=playing?'Pause':overviewAnimating?(overviewTarget?'Continue':'Pause'):overview>0?'Continue':game.state.drained?'New ball':time===0?'Enter the ball':'Continue';above.textContent=time>=ENTRY?'Overview':'Above table';}
+  function label(){root.querySelector('[data-guide]').disabled=overviewAnimating;root.toggleAttribute('data-paused',!playing&&!overviewAnimating&&!finished&&time>0);play.textContent=playing?'Pause':overviewAnimating?(overviewTarget?'Continue':'Pause'):overview>0?'Continue':game.state.drained?'New ball':time===0?'Enter the ball':'Continue';above.textContent=time>=ENTRY?'Overview':'Above table';}
   function pause(){sound.stop();playing=false;releaseControls();cancelAnimationFrame(raf);last=0;label();}
   function clearOverview(){cancelAnimationFrame(raf);overview=0;overviewTarget=0;overviewAnimating=false;last=0;}
   function startPlaying(){titleScreen.hidden=true;root.inert=false;playing=true;last=0;label();raf=requestAnimationFrame(animate);}
@@ -1287,10 +1357,42 @@ function createCabinet(classify,buttons) {
     if(time<ENTRY+SHOT_HOLD-.30&&time+dt>=ENTRY+SHOT_HOLD-.30)sound.play('pull',.43);
     draw(time+dt);if(playing)raf=requestAnimationFrame(animate);
   }
-  for(const button of [enter,nextButton,play,root.querySelector('[data-newball]')]){
+  for(const button of [nextButton,play,root.querySelector('[data-newball]')]){
     button.addEventListener('click',sound.unlock);
   }
-  enter.addEventListener('click',()=>{sound.play('flip',.34,0,.78);sound.play('bell',.17,0,1,.065);sound.play('bell',.14,0,1.173,.212);play.click();play.focus({preventScroll:true});});
+  const guide=document.querySelector('#pilot-guide'),guideAction=guide.querySelector('[data-guide-action]');
+  const guideKey='pinball-pilot:guide-seen';
+  let seenGuide=false,guideMode='';
+  try{seenGuide=localStorage.getItem(guideKey)==='1';}catch{}
+  function begin(){
+    sound.unlock();
+    sound.play('flip',.34,0,.78);sound.play('bell',.17,0,1,.065);sound.play('bell',.14,0,1.173,.212);
+    play.click();play.focus({preventScroll:true});
+  }
+  function openGuide(){
+    if(guide.open||overviewAnimating)return;
+    guideMode=titleScreen.hidden?'paused':'start';
+    if(playing){pause();guideMode='resume';}
+    guideAction.textContent=guideMode==='start'?'Enter the ball':guideMode==='resume'?'Resume game':'Back to table';
+    guide.showModal();guide.scrollTop=0;
+  }
+  function dismissGuide(proceed){
+    if(!guide.open)return;
+    const mode=guideMode;
+    guide.close();guideMode='';
+    if(mode==='start'&&proceed){
+      seenGuide=true;
+      try{localStorage.setItem(guideKey,'1');}catch{}
+      begin();
+    }else if(mode==='resume'&&!document.hidden){
+      sound.unlock();startPlaying();
+    }
+  }
+  guideAction.addEventListener('click',()=>dismissGuide(true));
+  guide.querySelector('[data-guide-close]').addEventListener('click',()=>dismissGuide(false));
+  guide.addEventListener('cancel',e=>{e.preventDefault();dismissGuide(false);});
+  for(const b of document.querySelectorAll('[data-guide]'))b.addEventListener('click',openGuide);
+  enter.addEventListener('click',()=>seenGuide?begin():openGuide());
   nextButton.addEventListener('click',continueGame);
   play.addEventListener('click',()=>{
     if(finished){continueGame();return;}
@@ -1320,10 +1422,10 @@ function createCabinet(classify,buttons) {
   new ResizeObserver(resize).observe(canvas);
   new MutationObserver(()=>{palette();draw();}).observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme']});
   const controls=root.querySelectorAll('[data-paddle]');
-  function setControl(side,held){if(time<ENTRY||game.state.drained||overview>0||overviewAnimating)return false;const changed=game.control(side,held,Math.max(0,time-ENTRY-SHOT_HOLD)*RIDE_RATE);
+  function setControl(side,held){if(guide.open||time<ENTRY||game.state.drained||overview>0||overviewAnimating)return false;const changed=game.control(side,held,Math.max(0,time-ENTRY-SHOT_HOLD)*RIDE_RATE);
     if(changed&&playing){
       if(held)sound.unlock();
-      sound.play(held?'flip':'release',held?.58:.27,side*.61,side<0?.97:1.03);
+      sound.play(held?'flip':'release',held?.58:.27,-side*.61,side<0?.97:1.03);
     }
     controls.forEach(b=>{if(Number(b.dataset.paddle)===side)b.setAttribute('aria-pressed',String(held));});return true;}
   function releaseControls(){if(typeof game==='undefined')return;for(const side of [-1,1])game.control(side,false);root.querySelectorAll('[data-paddle]').forEach(b=>b.setAttribute('aria-pressed','false'));}
@@ -1339,7 +1441,9 @@ function createCabinet(classify,buttons) {
     newBall();save();startPlaying();
   });
   for(const button of controls){button.addEventListener('pointerdown',event=>{event.preventDefault();button.setPointerCapture(event.pointerId);setControl(Number(button.dataset.paddle),true);});for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,()=>setControl(Number(button.dataset.paddle),false));}
-  const keySide=event=>['ArrowLeft','KeyA'].includes(event.code)?-1:['ArrowRight','KeyD'].includes(event.code)?1:0;
+  // Facing the drain, table +X is the pilot's left. Keep the mapping
+  // constant through camera turns and retain table coordinates in replays.
+  const keySide=event=>guide.open?0:['ArrowLeft','KeyA'].includes(event.code)?1:['ArrowRight','KeyD'].includes(event.code)?-1:0;
   window.addEventListener('keydown',event=>{const side=keySide(event);if(side&&!event.repeat){event.preventDefault();setControl(side,true);}});
   window.addEventListener('keyup',event=>{const side=keySide(event);if(side){event.preventDefault();setControl(side,false);}});window.addEventListener('blur',releaseControls);
   root.pinballStudy={seek(t){pause();draw(t);label();},inspect(){const s=sceneAt(time);return {time,manual:true,camera:s.position,forward:s.forward,up:s.up,ball:structuredClone(s.ball),ballWorld:s.center,entryDuration:ENTRY,seatedTime:SEATED,crossing:CROSSING,rideRate:RIDE_RATE,worldSpeed:WORLD_SPEED,launchHold:SHOT_HOLD,tableScale:s.tableScale,tableHeight:s.tableHeight,shellRadius:BALL,shellDistance:s.shellDistance,surface:surfaceStats,flippers:flipperStats,cockpit:cockpitStats,chair:chairStats,impact:directionalStats,shading:shadeStats,launchGateClosed:s.ball.gateClosed,contactLean:s.contactLean,rearHitTimes:rearTimes(),floorReferences};},get events(){return events.slice();},audit(){return {ballRadius:TABLE_BALL,step:STEP,trace:structuredClone(trace),colliders,inputs:game.inputs.slice()};},control:setControl,newBall,fixture(state){game.fixture(state);time=ENTRY+SHOT_HOLD;draw(time);},advance(seconds){draw(time+seconds);},appearance(){return {chair:chairStats,contactLean:sceneAt(time).contactLean};}};
