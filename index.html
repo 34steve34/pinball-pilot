@@ -427,6 +427,12 @@ import {TABLE,createTableGame,paddleGeometry,sweepBall} from './table-physics.mj
   function drawPlayfieldArt(scene){
     for(const shape of playfieldArt)drawTablePath(shape,scene,.85);
   }
+  // Score rails after the one-way launch gate has its own collision type.
+  // Posts stay unlabelled on the field. The hit message shows their value.
+  for(const c of colliders){
+    if(c.kind==='wall')Object.assign(c,{points:10,label:'Wall'});
+    if(c.kind==='post')Object.assign(c,{points:30,label:'Small post'});
+  }
   const flipperGeometry=paddleGeometry;
   const game=createTableGame(colliders,{rate:RIDE_RATE,recordTrace:false}),events=game.events,trace=game.trace;
   const stateAt=t=>game.seek(t);
