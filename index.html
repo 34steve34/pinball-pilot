@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09162d">
+<meta name="description" content="Be the ball. Play three balls from inside a chrome pinball, chase the UFO and score a match for an extra ball.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pinball Pilot">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./app.webmanifest" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="./pilot-180.png">
+<link rel="icon" href="./pilot-192.png" type="image/png">
+<title>Pinball Pilot · Be the ball</title>
+<style>
+  :root { color-scheme:light dark; --background:#fff; --foreground:#17191d; --muted-foreground:#69717b; --viz-series-1:#238cff; --orange:#e25507; --purple:#924ff7; --rail:#3e83c4; --green:#25986d; --cyan:#009ba8; --gold:#bd881e; --gate:#228f9b; --font-size-base:16px; }
+  @media(prefers-color-scheme:dark) { :root { --background:#17191d; --foreground:#f1f3f6; --muted-foreground:#a7afb9; --viz-series-1:#7cb8ff; --orange:#fb6a22; --purple:#ad7bf9; --rail:#a3b0dc; --green:#70d7ad; --cyan:#6fd3df; --gold:#e9c164; --gate:#79d6d9; } }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--foreground); background:var(--background); font:400 1rem/1.35 system-ui,sans-serif; }
+  .viz-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .btn { appearance:none; display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:8px 14px; border:1px solid color-mix(in srgb,var(--foreground) 18%,var(--background)); border-radius:22px; background:var(--background); color:var(--foreground); font:500 .875rem/1.2 system-ui,sans-serif; touch-action:manipulation; }
+  .btn-primary { color:var(--background); background:var(--foreground); }
+  .btn:focus-visible,.form-range:focus-visible { outline:2px solid var(--viz-series-1); outline-offset:3px; }
+  .form-range { width:100%; margin:0; accent-color:var(--foreground); touch-action:pan-x; }
+  #inside-pinball-study { height:100dvh; padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); grid-template-rows:auto minmax(0,1fr) auto; }
+  #inside-pinball-study [data-stage] { font-size:.875rem; }
+  @media(max-width:600px) { #inside-pinball-study [data-stage] { flex-basis:100%; min-height:1.35em; } }
+  #inside-pinball-study [data-view] { height:100%!important; min-height:0; }
+  #inside-pinball-study [data-timeline-label] { font-size:.75rem; }
+  @media(max-height:540px) and (orientation:landscape) { #inside-pinball-study { gap:4px!important; } #inside-pinball-study [data-timeline-label] { gap:0!important; } }
+</style>
+</head>
+<body>
+<section class="pilot-screen" data-title aria-labelledby="pilot-title">
+  <div class="orbit"></div>
+  <div class="launch-panel">
+    <img class="pilot" alt="A racing pilot giving a thumbs-up from inside a silver pinball" src="./driver.svg">
+    <div class="launch-menu">
+      <h1 id="pilot-title"><span>PINBALL</span><b>PILOT</b></h1>
+      <p class="tagline">Be the ball</p>
+      <button class="launch" data-enter>Enter the ball</button>
+      <button class="install" data-install hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Install app</button>
+      <p data-help hidden role="status"></p>
+    </div>
+  </div>
+</section>
+<section class="pilot-screen" data-result aria-labelledby="result-heading" hidden>
+  <div class="launch-panel">
+    <img class="pilot" alt="" src="./driver.svg">
+    <div class="launch-menu" aria-live="polite">
+      <h2 id="result-heading"></h2>
+      <div class="scores" data-scores></div>
+      <div class="total">Total <strong data-total></strong></div>
+      <p data-match hidden></p>
+      <button class="launch" data-next></button>
+    </div>
+  </div>
+</section>
+<style>
+  #inside-pinball-study { position:relative; }
+  .pilot-screen { position:absolute; inset:0; z-index:5; overflow:auto; display:grid; align-items:center; isolation:isolate; color:white; text-align:center; padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); background:radial-gradient(ellipse at 32% 45%,#175082 0%,#0e284b 36%,#081731 65%,#060e22 100%); }
+  .pilot-screen [hidden],.pilot-screen[hidden] { display:none; }
+  .pilot-screen::before,.pilot-screen::after { content:""; position:absolute; inset:0; z-index:-2; pointer-events:none; background-image:radial-gradient(1.8px 1.8px at 21% 68%,#ade4ff,transparent),radial-gradient(1px 1px at 71% 15%,#fff,transparent),radial-gradient(1px 1px at 44% 49%,#88ccff,transparent),radial-gradient(1.5px 1.5px at 80% 92%,#fff,transparent); background-size:177px 217px; opacity:.85; }
+  .pilot-screen::after { background-size:277px 137px; transform:scaleX(-1); opacity:.6; }
+  .orbit { position:absolute; pointer-events:none; z-index:-1; width:94vmin; height:34vmin; border:2px solid #38d7ff55; outline:1px solid #79deff26; outline-offset:12px; border-radius:50%; left:27%; top:52%; transform:translate(-50%,-50%) rotate(-28deg); }
+  .launch-panel { width:min(100%,1050px); display:flex; align-items:center; justify-content:center; gap:clamp(10px,4vw,64px); margin:auto; }
+  .pilot { width:min(45vw,82dvh,480px); filter:drop-shadow(0 12px 18px #0005); }
+  .launch-menu { width:min(42vw,82dvh,440px); display:grid; justify-items:center; gap:clamp(8px,2.4dvh,24px); }
+  .launch-menu h1 { font-family:"Arial Black",system-ui,sans-serif; font-weight:1000; font-size:min(8.4vw,15dvh,88px); line-height:.92; letter-spacing:-.05em; transform:skewX(-10deg) rotate(-4deg); margin:0 0 .13em; color:#f8fdff; text-shadow:0 .055em #599ac9,0 .12em #07142e; }
+  .launch-menu h1 b { display:block; font-size:1.42em; color:#ffbc50; font-weight:inherit; text-shadow:0 .05em #f26633,0 .105em #07142e; }
+  .tagline { margin:0 0 .55em; letter-spacing:.31em; text-indent:.31em; font-size:clamp(14px,2.1vw,22px); text-transform:uppercase; font-weight:800; color:#96ebff; }
+  .launch,.install { border:none; display:inline-flex; align-items:center; justify-content:center; gap:.5em; cursor:pointer; font:800 1rem system-ui; min-height:44px; border-radius:32px; touch-action:manipulation; }
+  .launch { background:#ffb642; color:#111b30; width:min(100%,270px); font-size:clamp(16px,2.5vw,21px); min-height:clamp(44px,7dvh,60px); box-shadow:inset 0 2px #ffdf8f,0 5px #d4511d,0 8px 18px #01081899; }
+  .launch:active { transform:translateY(3px); box-shadow:0 2px #d4511d; }
+  .install { color:#b3efff; background:none; font-size:.9375rem; font-weight:600; }
+  .launch-menu button:focus-visible { outline:3px solid #fff; outline-offset:5px; }
+  .launch-menu p:not(.tagline) { margin:0; font-size:.9375rem; line-height:1.45; color:#aaeaff; }
+  [data-result] .launch-menu { gap:clamp(8px,2dvh,18px); }
+  [data-result] h2 { font:1000 italic clamp(24px,5.5vmin,46px)/1 system-ui; text-transform:uppercase; margin:0; color:#ffc35d; }
+  .scores,.total { width:min(100%,300px); font-variant-numeric:tabular-nums; }
+  .scores div,.total { display:flex; align-items:baseline; justify-content:space-between; }
+  .scores div { line-height:1.45; color:#b9dbff; }
+  .total { border-top:1px solid #a3dcff55; padding-top:4px; font-weight:700; }
+  .total strong { font-size:clamp(24px,6vmin,42px); }
+  [data-match] { font-variant-numeric:tabular-nums; font-weight:700; }
+  @media(max-aspect-ratio: 1/1) {
+    .launch-panel { flex-direction:column; gap:2dvh; }
+    .launch-menu { width:min(96%,440px); gap:clamp(9px,2dvh,24px); }
+    .pilot { width:min(75vw,43dvh,390px); }
+    .orbit { top:26%; left:49%; }
+    .launch-menu h1 { font-size:min(16vw,9dvh,86px); }
+    .tagline { font-size:clamp(14px,3.9vw,20px); }
+    [data-result] .pilot { width:min(55vw,32dvh,300px); }
+  }
+  @media(max-height:360px) and (orientation:landscape) {
+    .pilot-screen { padding-block:8px; }
+    .launch-menu,[data-result] .launch-menu { gap:6px; }
+    .scores div { line-height:1.25; }
+  }
+</style>
+
+<div id="inside-pinball-study">
+  <div class="viz-controls">
+    <button type="button" class="btn btn-primary" data-play>Enter the ball</button>
+    <button type="button" class="btn" data-above>Above table</button>
+    <button type="button" class="btn" data-newball>Restart game</button>
+    <div class="score-board"><b data-ball-number>Ball 1/3</b><strong data-score>0</strong><span>PTS</span><span data-bank aria-label="Side targets hit">○○○ ○○○</span></div>
+    <span data-stage aria-live="polite">Above the table</span>
+  </div>
+  <div class="pinball-viewport"><canvas data-view role="img" aria-label="A first-person view from inside a pinball. Hit the raised pop bumpers, side targets, clown and UFO to score points.">Pinball perspective study.</canvas><div class="score-alert" data-award hidden></div><button type="button" class="paddle-control paddle-left" data-paddle="-1" aria-label="Hold left paddle" aria-pressed="false">LEFT</button><button type="button" class="paddle-control paddle-right" data-paddle="1" aria-label="Hold both right paddles" aria-pressed="false">RIGHT</button></div>
+  <label class="form-label" data-timeline-label>Replay · A left · D both purple flippers
+    <input class="form-range" data-seek type="range" min="0" max="300" step="0.01" value="0" aria-label="Scrub the shell entry, cockpit, right-side launch and ride">
+  </label>
+</div>
+<style>
+  #inside-pinball-study { display:grid; gap:calc(var(--font-size-base) * .7); }
+  #inside-pinball-study [data-view] { display:block; width:100%; height:clamp(300px,57vw,440px); touch-action:pan-y; }
+  .pinball-viewport { position:relative; min-height:0; height:100%; }
+  .score-board { display:flex; align-items:baseline; gap:6px; font-size:.75rem; color:var(--muted-foreground); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .score-board [data-ball-number] { font-size:.875rem; color:var(--foreground); margin-right:.45rem; }
+  @media (max-width:400px) { .viz-controls .btn { padding-inline:10px; } .viz-controls{gap:5px;} }
+  @media (max-height:500px) and (orientation:landscape) { #inside-pinball-study [data-stage] { display:none; } }
+  .score-board strong { font-size:1.2rem; color:var(--foreground); }
+  .score-board [data-bank] { color:var(--orange); font-size:.9rem; letter-spacing:.035em; }
+  .score-alert { position:absolute; top:4%; left:50%; transform:translateX(-50%); padding:.35rem .7rem; border-radius:16px; background:color-mix(in srgb,var(--background) 88%,transparent); border:1px solid var(--muted-foreground); color:var(--foreground); font:700 .95rem system-ui; white-space:nowrap; pointer-events:none; }
+  .score-alert[data-docked] { background:#112e37; border:2px solid #61ebbe; color:#f5ffea; border-radius:12px; padding:.55rem 1rem .8rem; font:800 clamp(16px,3vw,23px) system-ui; letter-spacing:.045em; font-variant-numeric:tabular-nums; min-width:12em; text-align:center; box-shadow:0 0 18px #18ce9677; }
+  .score-alert[data-docked]::after { content:""; position:absolute; bottom:6px; left:6%; height:4px; width:88%; background:linear-gradient(to right,#72f3ba var(--charge),#3f6065 var(--charge)); border-radius:2px; }
+  .score-alert[hidden] { display:none; }
+  .paddle-control { position:absolute; bottom:1.5%; width:clamp(72px,12vw,116px); height:clamp(48px,12vh,76px); border-radius:50%; border:3px solid color-mix(in srgb,var(--foreground) 60%,var(--background)); color:white; font:750 .875rem system-ui; box-shadow:0 5px 0 color-mix(in srgb,var(--foreground) 65%,var(--background)),inset 0 3px 0 #ffffff66; touch-action:none; user-select:none; opacity:0; pointer-events:none; }
+  .paddle-left { left:3%; background:var(--orange); }
+  .paddle-right { right:3%; background:var(--purple); }
+  [data-phase="inside"] .paddle-control { opacity:1; pointer-events:auto; }
+  #inside-pinball-study[data-overview]:not([data-overview="inside"]) .paddle-control { opacity:0; pointer-events:none; }
+  .paddle-control[aria-pressed="true"] { transform:translateY(4px); box-shadow:0 1px 0 var(--foreground),inset 0 2px 8px #0005; filter:brightness(1.2); }
+  #inside-pinball-study [data-newball] { display:none; }
+  #inside-pinball-study[data-phase="inside"] [data-newball] { display:inline-flex; }
+  #inside-pinball-study [data-timeline-label] { display:grid; gap:calc(var(--font-size-base) * .35); }
+</style>
+<script type="module">
+import {classifyImpact,drawImpactCue,IMPACT_SECONDS} from './impact-cue.mjs?v=5bd84cd3498e';
+import {TABLE,createTableGame,paddleGeometry,sweepBall} from './table-physics.mjs?v=15d57cf4bc13';
+(() => {
+  const root=document.getElementById('inside-pinball-study');
+  const canvas=root.querySelector('[data-view]'),ctx=canvas.getContext('2d');
+  const play=root.querySelector('[data-play]'),above=root.querySelector('[data-above]');
+  const seek=root.querySelector('[data-seek]'),stage=root.querySelector('[data-stage]');
+  const scoreLabel=root.querySelector('[data-score]'),bankLabel=root.querySelector('[data-bank]'),awardLabel=root.querySelector('[data-award]');
+  const scoreLabels=[];
+  const TAU=Math.PI*2, CROSSING=4.85, SEATED=6.9, ENTRY=8.8, STEP=TABLE.step, BALL=.23;
+  const ARENA_SCALE=3.5, ARENA_HEIGHT=1.4, WORLD_SPEED=.88, RIDE_RATE=WORLD_SPEED/ARENA_SCALE, SHOT_HOLD=.7, LAUNCH_TIME=2.4;
+  const START_X=4.35, START_Y=1.6, TABLE_BALL=BALL/ARENA_SCALE, CAMERA_TURN_LIMIT=Math.PI/(2*RIDE_RATE);
+  const SKIN_RATE=.045; // Slow the surface cue enough to remain readable in a phone-sized sketch.
+  const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
+  const ease=t=>t*t*t*(10+t*(-15+6*t));
+  const vadd=(a,b)=>a.map((v,i)=>v+b[i]);
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+  const unit=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d);};
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const qmul=(a,b)=>[
+    a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],
+    a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],
+    a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],
+    a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]
+  ];
+  function rotate(a,q){const t=cross(q,a).map(v=>v*2),c=cross(q,t);return a.map((v,i)=>v+q[3]*t[i]+c[i]);}
+  const bumpers=[[-1.55,8.5,.8],[1.55,8.8,.8],[.49,20.3,.8],[-2.05,14.1,.74],[2.05,14.8,.74]];
+  let time=0,playing=false,last=0,raf=0,width=736,height=420,dpr=1,colors={};
+  let overview=0,overviewTarget=0,overviewAnimating=false;
+  let overviewMarker=null;
+  const OVERVIEW_SECONDS=1.65;
+  let phase='',drawnPoints=0,surfaceStats={visible:0,maxCurvature:0,samples:[]},flipperStats=[],cockpitStats={visible:false},chairStats={visible:false},directionalStats={visible:false},shadeStats={fills:0,maxOpacity:0};
+  const probe=document.createElement('span');probe.hidden=true;root.appendChild(probe);
+  function palette(){
+    for(const [key,token] of Object.entries({bg:'--background',ink:'--foreground',quiet:'--muted-foreground',accent:'--viz-series-1',post:'--viz-series-1',leftFlipper:'--orange',rightFlipper:'--purple',rail:'--rail',green:'--green',cyan:'--cyan',gold:'--gold',gate:'--gate'})){
+      probe.style.color=`var(${token})`;colors[key]=getComputedStyle(probe).color;
+    }
+    for(const key of ['leftFlipper','rightFlipper'])for(const [face,amount] of [['Top',36],['Side',65]]){
+      probe.style.color=`color-mix(in srgb, ${colors[key]} ${amount}%, ${colors.bg})`;colors[key+face]=getComputedStyle(probe).color;
+    }
+    for(const [key,amount] of [['console',7],['consoleEdge',25]]){probe.style.color=`color-mix(in srgb, ${colors.ink} ${amount}%, ${colors.bg})`;colors[key]=getComputedStyle(probe).color;}
+    reflectionCache=null;
+    colors.seatFabric='#36414d';
+    colors.surface=colors.quiet;
+    // Printed ink colours, softened against either background.
+    const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+    colors.artNavy=dark?'#719cbf':'#305c76';
+    colors.artTeal=dark?'#50c4c9':'#16888e';
+    colors.artAmber=dark?'#ffd27a':'#d89b37';
+    colors.artCoral=dark?'#ff9476':'#cb6748';
+    colors.artCream=dark?'#b7cbcf':'#f0d9ac';
+    colors.clownRed=dark?'#ff7676':'#c84942';
+    colors.clownCream=dark?'#e7d6b3':'#fff0c8';
+    colors.clownHair=dark?'#ffb35c':'#c77727';
+    colors.rubber=dark?'#929ca9':'#313a46';
+    colors.chrome=dark?'#d5e2ed':'#7f99ac';
+  }
+  function sampleLine(a,b,spacing=.32){
+    const n=Math.max(1,Math.ceil(Math.hypot(...sub(b,a))/spacing));
+    return Array.from({length:n+1},(_,i)=>a.map((v,k)=>mix(v,b[k],i/n)));
+  }
+  function chain(points,closed=false){
+    const out=[];for(let i=0;i<points.length-1;i++)out.push(...sampleLine(points[i],points[i+1]).slice(0,-1));
+    if(closed)out.push(...sampleLine(points.at(-1),points[0]));else out.push(points.at(-1));return out;
+  }
+  function ring(x,y,z,r,n=52){return Array.from({length:n+1},(_,i)=>[x+Math.cos(i*TAU/n)*r,y+Math.sin(i*TAU/n)*r,z]);}
+  const objects=[],colliders=[];
+  function solidSegment(a,b,kind='wall',tone=kind==='slingshot'?'green':'rail'){colliders.push({id:colliders.length,type:'segment',a:a.slice(0,2),b:b.slice(0,2),r:0,kind,tone});}
+  function object(center,paths,extra={}){objects.push({center,paths,...extra});}
+  function line(points,tone='ink',weight=1.15,closed=false,fill=false){return {points,tone,weight,closed,fill};}
+  const wash=(tone,alpha)=>({tone,alpha});
+  function wall(a,b,h=.72,tone='rail'){
+    solidSegment(a,b,'wall',tone);
+    const baseA=[...a,0],baseB=[...b,0],topA=[...a,h],topB=[...b,h];
+    const angle=Math.atan2(b[1]-a[1],b[0]-a[0]),shade=.43+.10*(.5+.5*Math.sin(angle-.7));
+    const bandA=[...a,h*.78],bandB=[...b,h*.78];
+    object([(a[0]+b[0])/2,(a[1]+b[1])/2,h/2],[line(chain([baseA,baseB,topB,topA],true),tone,1.7,true,wash(tone,shade)),line(chain([bandA,bandB,topB,topA],true),tone,.8,true,wash(tone,.56)),line(sampleLine(topA,topB),tone,2.8)]);
+  }
+  function cylinder(x,y,r,h,tone='post',collision={kind:'post'}){
+    colliders.push({id:colliders.length,type:'circle',x,y,r,tone,...collision});
+    const paths=[line(ring(x,y,.006,r*1.22),tone,.8,true,wash('rubber',.075))];
+    const bandLow=collision.kind==='bumper'?.10:.075,bandHigh=collision.kind==='bumper'?.34:Math.min(.27,h*.8);
+    for(let i=0;i<24;i++){
+      const a=i*TAU/24,b=(i+1)*TAU/24,normal=[Math.cos((a+b)/2),Math.sin((a+b)/2),0];
+      const face=(low,high,alpha,weight,fillTone=tone)=>({...line(chain([[x+r*Math.cos(a),y+r*Math.sin(a),low],[x+r*Math.cos(b),y+r*Math.sin(b),low],[x+r*Math.cos(b),y+r*Math.sin(b),high],[x+r*Math.cos(a),y+r*Math.sin(a),high]],true),tone,weight,true,wash(fillTone,alpha)),faceNormal:normal});
+      paths.push(face(.035,h,.32+.18*(.5+.5*Math.cos((a+b)/2+.8)),.52),face(bandLow,bandHigh,.62,.65,'rubber'),face(h-.12,h,.4,.55,'chrome'));
+    }
+    paths.push(line(ring(x,y,bandLow,r),tone,1.8),line(ring(x,y,bandHigh,r),tone,2.1),line(ring(x,y,h,r),tone,2,true,wash(tone,.34)),line(ring(x,y,h+.025,r*.72),tone,1.4,true,wash('chrome',.16)),line(ring(x,y,h+.03,r*.2),tone,.9,true,wash(tone,.43)));
+    object([x,y,h/2],paths,{round:true,colliderId:colliders.at(-1).id,scoreKind:collision.points?'bumper':null,label:collision.label,points:collision.points,cap:[x,y,h+.04],radius:r});
+  }
+  // Cabinet, curved back rail and the traditional return lanes.
+  wall([-4.7,.4],[-4.7,TABLE.straightEnd],.72,'cyan');wall([4.7,.4],[4.7,TABLE.straightEnd]);
+  const arch=Array.from({length:31},(_,i)=>{const a=Math.PI-i*Math.PI/30;return [4.7*Math.cos(a),TABLE.straightEnd+4.7*Math.sin(a)];});
+  for(let i=0;i<arch.length-1;i++)wall(arch[i],arch[i+1],.72,arch[i][0]<0?'cyan':'rail');
+  wall([-4.7,.4],[-.65,.4],.28);wall([.65,.4],[4.7,.4],.28);
+  wall([4.05,1],[4.05,TABLE.straightEnd+.1],.38);
+  // The shooter lane has a one-way gate at its mouth. It closes only after the
+  // whole ball clears it, and its slant deflects a return towards the playfield.
+  wall([4.05,TABLE.straightEnd+.1],[4.61,TABLE.straightEnd+.88],.38,'gate');
+  const launchGate=colliders.at(-1);launchGate.kind='launch-gate';launchGate.activeFrom=Infinity;
+  objects.at(-1).gate=true;
+  object([4.35,3,.1],[line(chain([[4.12,1.1,.1],[4.55,1.1,.1],[4.55,5,.1],[4.12,5,.1]],true),'quiet',.8)]);
+  function plunger(scene){
+    const elapsed=time-ENTRY-SHOT_HOLD;
+    const pull=smooth(-1.8,-.20,elapsed),fire=smooth(-.16,0,elapsed);
+    const extension=1.22-.28*pull+fire*(START_Y-TABLE_BALL-.004-.94)-.31*smooth(.04,.32,elapsed);
+    const z=BALL/scene.tableHeight;
+    const paths=[line(Array.from({length:145},(_,i)=>{
+      const t=i/144;
+      return [START_X+Math.cos(t*TAU*9)*.11*Math.min(1,1.48/scene.tableScale),.55+t*(extension-.65),z+Math.sin(t*TAU*9)*.1*Math.min(1.48,scene.tableScale)/scene.tableHeight];
+    }),'quiet',1.25)];
+    const rim=(radius,depth)=>Array.from({length:41},(_,i)=>{
+      const a=TAU*i/40;
+      return [START_X+radius*Math.cos(a)*Math.min(1,BALL/scene.tableScale/.155),extension+depth,z+radius*Math.sin(a)*Math.min(scene.tableScale,BALL/.155)/scene.tableHeight];
+    });
+    const rear=rim(.155,-.1),front=rim(.155,0);
+    for(let i=0;i<40;i++)paths.push(line([rear[i],rear[i+1],front[i+1],front[i]],'artNavy',.5,true,wash('chrome',.85)));
+    paths.push(line(front,'artNavy',2,true,wash('rubber',.96)),
+      line(rim(.134,.001),'chrome',2,true,wash('artNavy',.9)),
+      line(rim(.107,.002),'clownCream',1.5,true,wash('artAmber',.94)),
+      line(rim(.075,.003),'artNavy',2,true,wash('rubber',.78)),
+      line(rim(.042,.004),'artAmber',2,true,wash('chrome',.95)));
+    return {center:[START_X,extension,z],paths};
+  }
+  for(const side of [-1,1]){
+    // Leave the outer lane open. The previous diagonal guide crossed the
+    // slingshot and created a V-shaped pocket that could stop a ball.
+    wall([side*2.46,2.78],[side*3.35,4.65],.23);
+    wall([side*3.35,4.65],[side*2.6,5.7],.23);
+    const tri=[[side*3.55,4.25,.26],[side*3.5,7,.26],[side*1.9,4.1,.26]];
+    tri.forEach((p,i)=>{solidSegment(p,tri[(i+1)%tri.length],'slingshot');Object.assign(colliders.at(-1),{points:50,label:'Slingshot'});});
+    const triSides=tri.map((a,i)=>{const b=tri[(i+1)%tri.length];return line(chain([[a[0],a[1],.035],[b[0],b[1],.035],b,a],true),'green',.8,true,wash('green',.15+i*.025));});
+    object([side*3.0,5.1,.2],[...triSides,line(chain(tri,true),'green',1.5,true,wash('green',.10)),line(chain(tri.map(p=>[p[0]*.95,p[1]+.05,p[2]+.015]),true),'green',.8)]);
+    for(const [index,y] of [10.2,11.35,12.5].entries()){
+      // A standing square target faces into the playfield, not a tiny
+      // horizontal strip that is easy to miss from an oblique approach.
+      const x=side*3.63,tone=side<0?'gold':'cyan',targetIndex=(side<0?0:3)+index;
+      solidSegment([x,y-.34],[x,y+.34],'target',tone);
+      const c=colliders.at(-1);Object.assign(c,{points:250,label:'Side target '+(targetIndex+1),targetIndex});
+      const face=[[x,y-.34,.035],[x,y+.34,.035],[x,y+.34,.75],[x,y-.34,.75]];
+      const insert=[[x,y-.24,.14],[x,y+.24,.14],[x,y+.24,.64],[x,y-.24,.64]];
+      object([x,y,.39],[line(chain(face,true),tone,2,true,wash(tone,.52)),line(chain(insert,true),'chrome',1.2,true,wash(tone,.20)),line(chain([[x,y-.27,.08],[x,y+.27,.08]]),'rubber',2)],{scoreKind:'target',colliderId:c.id,targetIndex,points:250,label:c.label,cap:[x,y,.83]});
+    }
+    cylinder(side*3.4,4.0,.13,.4);cylinder(side*2.65,5.72,.13,.4);
+  }
+  bumpers.forEach(([x,y,r],index)=>cylinder(x,y,r,.75,['accent','cyan','gold','rightFlipper','leftFlipper'][index],{kind:'bumper',index,boost:2,points:100,label:'Pop bumper'}));
+  // A literal clown stand-up, with a physical base-width collision and a
+  // painted vertical face. All of its scoring comes from contacting that base.
+  const clownY=17.8,clownHalf=.70;
+  solidSegment([-clownHalf,clownY],[clownHalf,clownY],'clown','clownRed');
+  const clownCollider=colliders.at(-1);Object.assign(clownCollider,{points:1000,label:'Space clown'});
+  const clownPaths=[];
+  function clownShape(points,tone,alpha=.65,weight=1.2){clownPaths.push(line(chain(points.map(([x,z])=>[x,clownY,z]),true),tone,weight,true,wash(tone,alpha)));}
+  function clownOval(x,z,rx,rz,tone,alpha=.7){clownShape(Array.from({length:33},(_,i)=>[x+rx*Math.cos(i*TAU/32),z+rz*Math.sin(i*TAU/32)]),tone,alpha);}
+  clownPaths.push(line(ring(0,clownY,.009,.77,42),'clownRed',.8,true,wash('rubber',.12)));
+  clownShape([[-.7,.03],[.7,.03],[.7,.25],[-.7,.25]],'rubber',.69,1.6);
+  clownOval(-.51,.81,.17,.35,'clownHair');clownOval(.51,.81,.17,.35,'clownHair');
+  clownOval(0,.86,.52,.58,'clownCream',.79);
+  clownOval(-.38,.72,.10,.075,'clownRed',.28);clownOval(.38,.72,.10,.075,'clownRed',.28);
+  clownShape([[-.53,1.32],[.54,1.32],[.31,1.45],[.21,1.81],[-.22,1.81],[-.35,1.45]],'rightFlipper',.72,1.4);
+  clownShape([[-.29,1.43],[.29,1.43],[.27,1.53],[-.27,1.53]],'clownRed',.78);
+  clownOval(-.19,1.02,.085,.13,'rubber',.86);clownOval(.19,1.02,.085,.13,'rubber',.86);
+  clownOval(-.213,1.057,.024,.036,'clownCream',.85);clownOval(.167,1.057,.024,.036,'clownCream',.85);
+  clownOval(0,.84,.15,.13,'clownRed',.88);
+  clownOval(-.045,.89,.044,.030,'clownCream',.62);
+  clownOval(0,.54,.28,.15,'clownRed',.75);clownOval(0,.58,.19,.066,'clownCream',.9);
+  clownShape([[-.34,.30],[-.08,.43],[0,.34],[.08,.43],[.34,.30],[.34,.10],[0,.23],[-.34,.10]],'artTeal',.64);
+  object([0,clownY,.88],clownPaths,{scoreKind:'clown',colliderId:clownCollider.id,points:1000,label:'CLOWN',cap:[0,clownY,1.88]});
+  // The hovering saucer leaves a straight path into its illuminated cup.
+  const dock={id:colliders.length,type:'circle',kind:'saucer',tone:'green',label:'UFO bonus',
+    x:-2.45,y:18.85,r:.61,jackpot:2000,kickX:5.5,kickY:-9.5};
+  colliders.push(dock);
+  {
+    const {x,y,r}=dock,paths=[];
+    const disc=(z,radius,tone,alpha,stroke=tone,weight=1.4)=>
+      paths.push(line(ring(x,y,z,radius,36),stroke,weight,true,wash(tone,alpha)));
+    disc(.015,r+.11,'chrome',.55,'artNavy');
+    disc(.022,r,'rubber',.86,'green',3);
+    disc(.028,r*.69,'artNavy',.65,'cyan',2);
+    disc(.035,r*.44,'green',.42);
+    for(let i=0;i<10;i++){
+      const a=i*TAU/10,dx=Math.cos(a),dy=Math.sin(a);
+      paths.push({...line(sampleLine([x+dx*.47,y+dy*.47,.04],[x+dx*.57,y+dy*.57,.04]),'artAmber',3),lamp:i});
+      paths.push(line(sampleLine([x+dx*.58,y+dy*.58,.05],[x+dx*.26,y+dy*.26,.98]),'green',.75));
+    }
+    // Glass dome and scalloped silver hull, with a ring of running lights.
+    disc(.98,.3,'green',.48);
+    disc(1.08,.78,'artNavy',.7);
+    disc(1.15,.81,'chrome',.64,'cyan',2);
+    disc(1.29,.52,'artTeal',.62);
+    for(let i=0;i<12;i++){
+      const a=i*TAU/12,dx=Math.cos(a),dy=Math.sin(a);
+      const hull=[[.81,1.15],[.52,1.29],[.52,1.29],[.81,1.15]].map(([rad,z],j)=>{
+        const t=a+(j>=2?TAU/12:0);return [x+rad*Math.cos(t),y+rad*Math.sin(t),z];
+      });
+      paths.push(line(chain(hull,true),'artNavy',.7,true,wash(i%2?'chrome':'artTeal',.52)));
+      const bulb=Array.from({length:13},(_,j)=>{
+        const h=.065*Math.cos(j*TAU/12);return [x+.735*dx-h*dy,y+.735*dy+h*dx,1.23+.06*Math.sin(j*TAU/12)];
+      });
+      paths.push(line(bulb,'artAmber',1.2,true,wash('clownCream',.91)));
+    }
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/6;
+      const rib=Array.from({length:17},(_,j)=>{
+        const t=Math.PI*j/16,d=.43*Math.cos(t);
+        return [x+d*Math.cos(a),y+d*Math.sin(a),1.29+.45*Math.sin(t)];
+      });
+      paths.push(line(rib,'cyan',1,true,wash('green',.18)));
+    }
+    object([x,y,.8],paths,{scoreKind:'saucer',colliderId:dock.id,cap:[x,y,1.9]});
+  }
+  for(const x of [-2.3,0,2.3]){
+    object([x,22.4,.05],[line(chain([[x-.38,21.8,.025],[x-.38,22.9,.025],[x+.38,22.9,.025],[x+.38,21.8,.025]]),'quiet',.95)]);
+    cylinder(x-.41,22.9,.1,.36);cylinder(x+.41,22.9,.1,.36);
+  }
+  object([0,9,.02],[line(ring(0,9,.02,1.65),'quiet',.8),line(ring(0,9,.022,1.5),'quiet',.6)]);
+  for(const y of [7.0,10.8,17.8])object([0,y,.02],[line(chain([[-.38,y-.25,.025],[0,y+.15,.025],[.38,y-.25,.025]]),'quiet',.8)]);
+  const floor=chain([[-4.7,.4,0],[-4.7,TABLE.straightEnd,0],...arch.map(([x,y])=>[x,y,0]),[4.7,.4,0]],true);
+  // Original silk-screen style space illustration. All vertices are on the
+  // table, so the existing projection supplies its curvature and perspective.
+  const playfieldArt=[];
+  const artZ=.008;
+  function artPoly(points,tone,alpha=.28,weight=1.1){
+    playfieldArt.push(line(chain(points.map(p=>[...p,artZ]),true),tone,weight,true,wash(tone,alpha)));
+  }
+  function artStroke(points,tone,weight=1.1){
+    playfieldArt.push(line(chain(points.map(p=>[...p,artZ])),tone,weight));
+  }
+  function ellipseArt(x,y,rx,ry,tilt=0,n=64,start=0,end=TAU){
+    const c=Math.cos(tilt),s=Math.sin(tilt);
+    return Array.from({length:n+1},(_,i)=>{const a=mix(start,end,i/n),u=rx*Math.cos(a),v=ry*Math.sin(a);return [x+u*c-v*s,y+u*s+v*c];});
+  }
+  // Cabinet stripes: deliberately end above the three timing lines.
+  for(const side of [-1,1]){
+    artPoly([[side*4.12,5.75],[side*3.76,5.75],[side*3.76,19.1],[side*2.85,21.18],[side*3.13,21.6],[side*4.12,19.2]],'artTeal',.16);
+    artStroke([[side*3.57,6.2],[side*3.57,18.95],[side*2.75,20.8]],'artAmber',1.4);
+  }
+  // A Saturn-like planet, with rings painted behind and in front of its disc.
+  const planetX=.45,planetY=13.4,tilt=-.43;
+  artStroke(ellipseArt(planetX,planetY,3.05,.83,tilt,64,Math.PI,TAU),'artAmber',2);
+  artStroke(ellipseArt(planetX,planetY,2.72,.64,tilt,64,Math.PI,TAU),'artNavy',1.1);
+  artPoly(ellipseArt(planetX,planetY,1.40,1.40,0,64),'artTeal',.36,1.9);
+  for(const [y,rx] of [[-.80,1.13],[-.39,1.33],[.18,1.37],[.73,1.16]]){
+    artStroke(ellipseArt(planetX,planetY+y,rx,.16,-.16,26,0,Math.PI),'artNavy',.9);
+  }
+  artPoly([...ellipseArt(planetX,planetY,3.05,.83,tilt,40,0,Math.PI),...ellipseArt(planetX,planetY,2.72,.64,tilt,40,Math.PI,0)],'artAmber',.40,1.6);
+  // Classic fins, capsule window, and a flame trail. Tilt the rocket along the
+  // long axis of the board, away from the contact guides near the flippers.
+  const rocket=p=>{const a=-.26,c=Math.cos(a),s=Math.sin(a);return [-.55+p[0]*c-p[1]*s,8.05+p[0]*s+p[1]*c];};
+  const rp=(points,tone,alpha,weight)=>artPoly(points.map(rocket),tone,alpha,weight);
+  rp([[-.39,-1.02],[-.25,-1.88],[0,-2.65],[.25,-1.88],[.39,-1.02]],'artCoral',.36,1.2);
+  rp([[-.17,-1.06],[0,-2.1],[.17,-1.06]],'artAmber',.47,1);
+  rp([[-.37,-.30],[-.91,-1.24],[-.87,-1.55],[-.29,-1.19]],'artTeal',.35,1.5);
+  rp([[.37,-.30],[.91,-1.24],[.87,-1.55],[.29,-1.19]],'artTeal',.35,1.5);
+  rp([[-.37,-1.14],[-.48,-.66],[-.50,.45],[-.42,1.04],[-.25,1.52],[0,1.94],[.25,1.52],[.42,1.04],[.50,.45],[.48,-.66],[.37,-1.14]],'artCream',.56,1.8);
+  rp([[-.40,1.04],[-.25,1.52],[0,1.94],[.25,1.52],[.40,1.04]],'artCoral',.43,1.4);
+  rp([[-.46,-.58],[.46,-.58],[.38,-1.10],[-.38,-1.10]],'artCoral',.39,1.3);
+  rp(ellipseArt(0,.43,.27,.27,0,32),'artNavy',.5,1.6);
+  rp(ellipseArt(-.07,.50,.11,.11,0,24),'artCream',.48,.8);
+  artStroke([[-.23,-.32],[-.23,.04]].map(rocket),'artNavy',1);
+  // Small starbursts and orbit arcs, with plenty of blank space left for
+  // visible wall colours and impact cues.
+  for(const [x,y,r]of [[-2.5,10.5,.27],[2.35,11.1,.31],[-2.6,14.7,.25],[2.65,15.7,.32],[-1.95,6.7,.19],[1.65,6,.20],[-1.0,17.5,.21],[.8,18.1,.16]]){
+    artPoly(Array.from({length:8},(_,i)=>{const a=i*TAU/8,d=i%2?r*.27:r;return [x+Math.cos(a)*d,y+Math.sin(a)*d];}),'artAmber',.36,1);
+  }
+  artStroke(ellipseArt(0,11.5,3.0,4.2,-.36,38,-2.05,-.6),'artNavy',1);
+  artStroke(ellipseArt(0,11.5,3.0,4.2,-.36,38,.8,2.05),'artNavy',1);
+  // Near-field printing supplies an optical flow reference at ball height.
+  // Keep these marks sparse and below the contrast of the aiming bands.
+  for(const side of [-1,1]){
+    for(let y=4.8;y<20.2;y+=1.32){
+      const x=side*2.94;
+      artStroke([[x,y],[x,y+.43]],'artNavy',1.1);
+    }
+    artStroke([[side*.45,5.1],[side*.72,6.5],[side*1.16,7.2],[side*1.35,8.5],[side*1.45,11.2],[side*2.18,13.0]],'artTeal',1.35);
+  }
+  for(const [x,y,r] of [[-2.25,5.0,.21],[.8,5.5,.24],[-.7,6.4,.16],[2.0,7.3,.19],[-.45,10.6,.22],[2.75,12.3,.19],[-2.55,16.1,.19],[.8,15.8,.23]]){
+    artPoly([[x,y-r],[x+r*.55,y],[x,y+r],[x-r*.55,y]],'artAmber',.21,.9);
+  }
+  // Launch-lane stripes print beneath the plunger and ball.
+  for(let y=3.9;y<=19.4;y+=1.05){
+    artPoly([[4.12,y],[4.60,y+.32],[4.60,y+.53],[4.12,y+.21]],'artTeal',.20,.75);
+  }
+  function drawPlayfieldArt(scene){
+    for(const shape of playfieldArt)drawTablePath(shape,scene,.85);
+  }
+  const flipperGeometry=paddleGeometry;
+  const game=createTableGame(colliders,{rate:RIDE_RATE,recordTrace:false}),events=game.events,trace=game.trace;
+  const stateAt=t=>game.seek(t);
+  const rearTimes=()=>events.filter(e=>e.kind==='collision'&&classifyImpact([-e.nx,-e.ny,0],e.viewYaw).kind.startsWith('rear')).map(e=>ENTRY+SHOT_HOLD+e.t/RIDE_RATE);
+  function sceneAt(clock){
+    const enter=clamp(clock/ENTRY),p=ease(enter),riding=clock>=ENTRY;
+    const rideTime=Math.max(0,clock-ENTRY-SHOT_HOLD)*RIDE_RATE,ball=stateAt(rideTime);
+    const tableScale=mix(1,ARENA_SCALE,smooth(CROSSING+.2,ENTRY,clock));
+    const tableHeight=mix(1,ARENA_HEIGHT,smooth(CROSSING+.2,ENTRY,clock));
+    const start=trace[0],center=[START_X+(ball.x-START_X)*tableScale,START_Y+(ball.y-START_Y)*tableScale,BALL];
+    const offset=[-start.x,-3.2,24-BALL],initialDistance=Math.hypot(...offset);
+    const settle=ease(clamp((clock-CROSSING)/(SEATED-CROSSING)));
+    const push=ease(clamp((clock-SEATED)/(ENTRY-SEATED)));
+    // Enter from above and to one side so the chair reads as a chair before
+    // settling into it. The interior rig stays fixed while the eye moves.
+    const reveal=smooth(1.5,3.9,clock),entrySide=unit([.45,-.30,.84]);
+    const startAim=Math.atan2(-offset[0],-offset[1]);
+    const aim=mix(startAim,Math.atan2(-entrySide[0],-entrySide[1]),reveal);
+    const incline=mix(Math.acos(unit(offset)[2]),Math.acos(entrySide[2]),reveal);
+    const aimedOffset=[-Math.sin(aim)*Math.sin(incline),-Math.cos(aim)*Math.sin(incline),Math.cos(incline)];
+    const approach=unit(aimedOffset.map((v,i)=>mix(v,i===2?1:0,settle)));
+    const shellDistance=clock<=CROSSING?Math.exp(mix(Math.log(initialDistance),Math.log(BALL),ease(clamp(clock/CROSSING)))):mix(BALL,BALL*.55,settle);
+    const position=center.map((v,i)=>v+approach[i]*(riding?BALL*.55:shellDistance));
+    let heading,pitch;
+    if(riding){position[0]=center[0];position[1]=center[1];heading=ball.yaw;pitch=.22;}
+    else{
+      const turn=ease(clamp((clock-(CROSSING-.45))/(SEATED-(CROSSING-.45))));
+      heading=mix(mix(0,aim,smooth(1.1,2.45,clock)),-Math.PI,turn);
+      const toBallPitch=Math.atan2(approach[2],Math.hypot(approach[0],approach[1]));
+      const aimed=mix(Math.atan2(24,11.4),toBallPitch,smooth(0,2.5,clock));
+      pitch=mix(aimed,.22,turn);
+    }
+    if(clock>=SEATED){position[0]+=Math.sin(heading)*BALL*.12*push;position[1]+=Math.cos(heading)*BALL*.12*push;}
+    // Lean towards a visible round obstacle at contact. The eye stays inside the
+    // transparent ball and the physical ball/collider outlines remain unchanged.
+    let contactLean=0;
+    if(riding)for(let i=events.length-1;i>=0;i--){
+      const event=events[i];if(rideTime-event.t>.22*RIDE_RATE)break;
+      if(event.kind!=='collision'||!['bumper','post'].includes(event.obstacle))continue;
+      const seconds=(rideTime-event.t)/RIDE_RATE;if(Math.abs(seconds)>.22)continue;
+      const front=-event.nx*Math.sin(event.viewYaw)-event.ny*Math.cos(event.viewYaw);
+      contactLean=Math.max(contactLean,BALL*.50*smooth(.2,.85,front)*(1-smooth(0,.22,Math.abs(seconds))));
+    }
+    position[0]+=Math.sin(heading)*contactLean;position[1]+=Math.cos(heading)*contactLean;
+    const age=Math.max(0,rideTime-ball.lastHit),jolt=riding&&age<.2?Math.exp(-age*23)*.005:0;
+    position[2]+=jolt;
+    const forward=[Math.sin(heading)*Math.cos(pitch),Math.cos(heading)*Math.cos(pitch),-Math.sin(pitch)];
+    const right=[Math.cos(heading),-Math.sin(heading),0];
+    const up=[Math.sin(heading)*Math.sin(pitch),Math.cos(heading)*Math.sin(pitch),Math.cos(pitch)];
+    const chairFraming=1-(.24+.12*smooth(1,1.7,height/width))*smooth(2.7,3.5,clock)*(1-smooth(5.2,SEATED,clock));
+    const scene={ball,center,position,forward,right,up,fish:p,focal:mix(height*1.12,width/(2*1.22173),p)*mix(1,mix(.82,1,push),smooth(CROSSING,SEATED,clock))*chairFraming,progress:p,riding,jolt,push,contactLean,tableScale,tableHeight,rideTime,shellDistance:Math.hypot(...sub(position,center))};
+    if(riding&&overview>0){
+      // Move the eye only. The ball, table and flippers are the same frozen
+      // world objects throughout the lift and the return to the seat.
+      const q=overview,wide=width>height*1.35;
+      const targetHeading=wide?-Math.PI/2:0;
+      const delta=Math.atan2(Math.sin(targetHeading-heading),Math.cos(targetHeading-heading));
+      const h=heading+delta*smooth(.30,.96,q);
+      const tilt=mix(pitch,Math.PI/2,smooth(.015,.46,q));
+      const tableLength=TABLE.top-TABLE.bottom,tableCenter=[START_X-START_X*tableScale,START_Y+((TABLE.top+TABLE.bottom)/2-START_Y)*tableScale];
+      const targetZ=30*tableScale;
+      const slide=smooth(.51,.98,q);
+      scene.position=[mix(position[0],tableCenter[0],slide),mix(position[1],tableCenter[1],slide),Math.exp(mix(Math.log(position[2]),Math.log(targetZ),ease(q)))];
+      scene.forward=[Math.sin(h)*Math.cos(tilt),Math.cos(h)*Math.cos(tilt),-Math.sin(tilt)];
+      scene.right=[Math.cos(h),-Math.sin(h),0];
+      scene.up=[Math.sin(h)*Math.sin(tilt),Math.cos(h)*Math.sin(tilt),Math.cos(tilt)];
+      const unitsPerPixel=Math.max((wide?tableLength:9.4)*tableScale/(width*.85),(wide?9.4:tableLength)*tableScale/(height*.84));
+      scene.focal=mix(scene.focal,targetZ/unitsPerPixel,smooth(.36,1,q));
+      scene.fish=1-smooth(.33,.92,q);
+      scene.shellDistance=Math.hypot(...sub(scene.position,center));
+    }
+    return scene;
+  }
+  function tablePoint(p,scene){return [START_X+(p[0]-START_X)*scene.tableScale,START_Y+(p[1]-START_Y)*scene.tableScale,p[2]*scene.tableHeight];}
+  function projectTable(p,scene){return project(tablePoint(p,scene),scene);}
+  function drawTablePath(shape,scene,opacity=1){drawPath({...shape,points:shape.points.map(p=>tablePoint(p,scene))},scene,opacity);}
+  function project(point,scene,edge=false){
+    const delta=sub(point,scene.position),x=dot(delta,scene.right),y=dot(delta,scene.up),z=dot(delta,scene.forward);
+    const transverse=Math.hypot(x,y),theta=Math.atan2(transverse,z);
+    if((!edge&&(theta>1.66||(scene.fish<.995&&theta>1.48)))||Math.hypot(x,y,z)<.034)return null;
+    const radial=scene.focal*mix(Math.tan(Math.min(theta,1.48)),theta,scene.fish);
+    const f=transverse>1.e-8?radial/transverse:scene.focal;
+    const result=[width*.5+x*f,height*.49-y*f];
+    drawnPoints++;return result.every(Number.isFinite)?result:null;
+  }
+  function drawPath(shape,scene,opacity=1){
+    if(shape.fill){
+      // Clip surfaces at the eye before projecting. A nearby wall or floor can
+      // span beyond the window without losing its transparent shading.
+      const clipped=[],depth=p=>dot(sub(p,scene.position),scene.forward),near=.035;
+      let previous=shape.points.at(-1),previousDepth=depth(previous);
+      for(const point of shape.points){
+        const currentDepth=depth(point);
+        if((previousDepth>=near)!==(currentDepth>=near)){
+          const u=(near-previousDepth)/(currentDepth-previousDepth);clipped.push(previous.map((v,k)=>mix(v,point[k],u)));
+        }
+        if(currentDepth>=near)clipped.push(point);
+        previous=point;previousDepth=currentDepth;
+      }
+      const rim=[];
+      for(let i=0;i<clipped.length;i++){
+        const a=clipped[i],b=clipped[(i+1)%clipped.length];rim.push(a);
+        // The new edge across the near plane becomes a curve under fisheye
+        // projection. Sample it so a floor wash cannot end in a visible chord.
+        if(Math.abs(depth(a)-near)<1e-6&&Math.abs(depth(b)-near)<1e-6)rim.push(...sampleLine(a,b,.25).slice(1,-1));
+      }
+      const fillPoints=rim.map(p=>project(p,scene,true));
+      if(fillPoints.length>=3&&fillPoints.every(Boolean)){
+        const fill=typeof shape.fill==='object'?shape.fill:{tone:typeof shape.fill==='string'?shape.fill:'surface',alpha:typeof shape.fill==='string'?1:.15};
+        ctx.globalAlpha=opacity*fill.alpha;ctx.fillStyle=colors[fill.tone]||colors.surface;ctx.beginPath();
+        fillPoints.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();
+        if(fill.alpha<1){shadeStats.fills++;shadeStats.maxOpacity=Math.max(shadeStats.maxOpacity,fill.alpha);}
+      }
+    }
+    const points=shape.points.map(p=>project(p,scene));
+    ctx.globalAlpha=opacity;ctx.beginPath();let open=false;
+    for(const p of points){if(!p){open=false;continue;}if(open)ctx.lineTo(p[0],p[1]);else{ctx.moveTo(p[0],p[1]);open=true;}}
+    if(shape.closed&&points.every(Boolean))ctx.closePath();
+    ctx.strokeStyle=colors[shape.tone]||colors.ink;ctx.lineWidth=shape.weight;ctx.stroke();ctx.globalAlpha=1;
+  }
+  // Fixed tiny abrasions live on a unit sphere, rather than on the camera glass.
+  let seed=714093;
+  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+  const scuffs=Array.from({length:150},(_,id)=>{
+    const z=random()*2-1,a=random()*TAU,r=Math.sqrt(1-z*z),normal=[r*Math.cos(a),r*Math.sin(a),z];
+    const tangent=unit(cross(normal,Math.abs(z)>.85?[1,0,0]:[0,0,1]));
+    const across=cross(normal,tangent),angle=random()*TAU;
+    const along=tangent.map((v,i)=>v*Math.cos(angle)+across[i]*Math.sin(angle));
+    const bend=cross(normal,along),length=id%19===0?.34:.045+random()*.12;
+    const points=Array.from({length:11},(_,i)=>{
+      const t=(i/10-.5)*length,b=(t*t/length)*(.5+random()*.04);
+      return unit(normal.map((v,k)=>v+along[k]*t+bend[k]*b));
+    });
+    return {id,normal,points,opacity:id%19===0?.48:.25+random()*.12,width:id%19===0?1.65:id%7===0?1.4:1.1};
+  });
+  function surfacePoint(n,scene){const turned=rotate(n,scene.riding?scene.ball.orientation:[0,0,0,1]);return scene.center.map((v,i)=>v+turned[i]*BALL);}
+  // Bake the current table into six 90-degree views around the ball. Only the
+  // eye moves during entry and overview, so the same map works for the whole shot.
+  const faceSize=256,chromeLayer=document.createElement('canvas');
+  const chromeCtx=chromeLayer.getContext('2d');
+  let reflectionCache=null;
+  const studio=[];
+  function studioFace(face){
+    if(studio[face])return studio[face];
+    const n=faceSize,im=new ImageData(n,n),dir=[0,0,0],k=face>>1;
+    dir[k]=face%2?-1:1;
+    for(let y=0,q=0;y<n;y++)for(let x=0;x<n;x++,q+=4){
+      dir[(k+1)%3]=(x+.5)*2/n-1;dir[(k+2)%3]=(y+.5)*2/n-1;
+      const [a,b,z]=dir,h=z/Math.sqrt(a*a+b*b+z*z);
+      const u=(a*.84+b*.54)/Math.max(z,.001),v=(b*.84-a*.54)/Math.max(z,.001);
+      let level=28+126*smooth(.04,.6,h)+55*smooth(.5,.96,h);
+      level-=100*smooth(.42,.88,h);
+      if(z>0){
+        // Parallel softboxes in the ceiling, spanning cube boundaries.
+        const stripe=(y,w)=>1-smooth(w,w+.035,Math.abs(v-y));
+        const light=(stripe(-.68,.18)+stripe(-.39,.04)+stripe(.62,.12)+stripe(1.1,.04))*(1-smooth(1.15,1.23,Math.abs(u)));
+        level+=light*235+38*Math.cos(4*v)*smooth(.55,1,h);
+        level-=64*stripe(.13,.16)*(1-smooth(.7,1.5,Math.abs(u)));
+        level+=74*(1-smooth(.08,.2,Math.abs(Math.abs(u)-1.7)));
+      }
+      im.data[q]=level*.94;im.data[q+1]=level+6;im.data[q+2]=level*1.04+13;im.data[q+3]=255;
+    }
+    return studio[face]=im;
+  }
+  function reflectionMap(scene,paddles){
+    const key=[...scene.center,scene.tableScale,scene.ball.gateClosed,scene.riding?time:0,...scene.ball.paddles.map(p=>p.angle)].join('/');
+    if(reflectionCache?.key===key)return reflectionCache.faces;
+    const tile=document.createElement('canvas'),n=tile.width=tile.height=faceSize;
+    const g=tile.getContext('2d',{willReadFrequently:true});
+    const world=[...objects.filter(o=>!o.gate||scene.ball.gateClosed),...paddles,plunger(scene)].map(o=>({
+      distance:Math.hypot(...sub(tablePoint(o.center,scene),scene.center)),paths:o.paths
+    })).sort((a,b)=>b.distance-a.distance);
+    const paths=[line(floor,'quiet',1,true,wash('chrome',.64)),...playfieldArt,...world.flatMap(o=>o.paths)]
+      .map(shape=>({...shape,points:shape.points.map(p=>sub(tablePoint(p,scene),scene.center))}));
+    const faces=[];
+    for(let face=0;face<6;face++){
+      const k=face>>1,i=(k+1)%3,j=(k+2)%3,sign=face%2?-1:1;
+      // A cool studio ceiling above the rails, with long luminous panels.
+      g.putImageData(studioFace(face),0,0);
+      // Clip against each face before division so the rails cross seams cleanly.
+      for(const shape of paths){
+        let pts=shape.points;
+        for(const plane of [i+1,-i-1,j+1,-j-1]){
+          if(!pts.length)break;
+          const a=Math.abs(plane)-1,b=Math.sign(plane),out=[];
+          let prev=pts.at(-1),d=sign*prev[k]-b*prev[a];
+          for(const p of pts){
+            const next=sign*p[k]-b*p[a];
+            if((d<0)!==(next<0))out.push(prev.map((v,h)=>mix(v,p[h],d/(d-next))));
+            if(next>=0)out.push(p);
+            prev=p;d=next;
+          }
+          pts=out;
+        }
+        if(pts.length<2)continue;
+        g.beginPath();
+        for(const p of pts){const f=n*.5/Math.max(.00001,p[k]*sign);g.lineTo(n*.5+p[i]*f,n*.5+p[j]*f);}
+        if(shape.closed)g.closePath();
+        if(shape.fill){g.globalAlpha=shape.fill.alpha;g.fillStyle=colors[shape.fill.tone];g.fill();}
+        g.globalAlpha=.8;g.strokeStyle=colors[shape.tone];g.lineWidth=Math.min(2,shape.weight);g.stroke();
+      }
+      g.globalAlpha=1;faces.push(g.getImageData(0,0,n,n).data);
+    }
+    reflectionCache={key,faces};return faces;
+  }
+  function drawChrome(scene,paddles,outline){
+    const open=scene.riding?0:smooth(3.25,4.12,time);
+    if(open>=1)return;
+    const {position,center,forward:F,right:R,up:U,focal,fish}=scene;
+    const points=outline.map(p=>project(p,scene)).filter(Boolean);
+    if(points.length<3)return;
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    const x0=Math.max(0,Math.floor(Math.min(...xs))-2),y0=Math.max(0,Math.floor(Math.min(...ys))-2);
+    const w=Math.min(width,Math.ceil(Math.max(...xs))+2)-x0,h=Math.min(height,Math.ceil(Math.max(...ys))+2)-y0;
+    if(w<1||h<1)return;
+    const faces=reflectionMap(scene,paddles),scale=Math.min(2*dpr,384/Math.max(w,h));
+    const nx=Math.ceil(w*scale),ny=Math.ceil(h*scale);
+    if(chromeLayer.width!==nx)chromeLayer.width=nx;
+    if(chromeLayer.height!==ny)chromeLayer.height=ny;
+    const im=chromeCtx.createImageData(nx,ny),pixels=im.data;
+    const [ex,ey,ez]=sub(position,center),c=ex*ex+ey*ey+ez*ez-BALL*BALL;
+    // Invert the same blended perspective/fisheye projection used by the chair.
+    const radial=new Float32Array(Math.ceil(Math.hypot(width,height))+2);
+    for(let l=1;l<radial.length;l++){
+      const v=l/focal;let a=Math.atan(v);
+      for(let n=0;n<4;n++){const tangent=Math.tan(a);a=clamp(a-(mix(tangent,a,fish)-v)/(1+(1-fish)*tangent*tangent),0,1.55);}
+      radial[l]=Math.tan(a)/l;
+    }
+    radial[0]=1/focal;
+    for(let y=0,index=0;y<ny;y++)for(let x=0;x<nx;x++,index+=4){
+      const sx=x0+(x+.5)*w/nx-width*.5,sy=height*.49-y0-(y+.5)*h/ny;
+      const r=Math.sqrt(sx*sx+sy*sy),m=r|0,f=mix(radial[m],radial[m+1],r-m);
+      const dx=F[0]+(R[0]*sx+U[0]*sy)*f,dy=F[1]+(R[1]*sx+U[1]*sy)*f,dz=F[2]+(R[2]*sx+U[2]*sy)*f;
+      const a=dx*dx+dy*dy+dz*dz,b=dx*ex+dy*ey+dz*ez,disc=b*b-a*c;
+      if(disc<=0||b>=0)continue;
+      // Intersect the eye ray with the sphere and reflect it about the exact normal.
+      const d=Math.sqrt(disc),t=(-b-d)/a,k=2*d/(BALL*BALL);
+      const rx=dx+k*(ex+t*dx),ry=dy+k*(ey+t*dy),rz=dz+k*(ez+t*dz);
+      const ax=Math.abs(rx),ay=Math.abs(ry),az=Math.abs(rz);
+      let face,u,v,div;
+      if(ax>=ay&&ax>=az){face=rx>0?0:1;u=ry;v=rz;div=ax;}
+      else if(ay>=az){face=ry>0?2:3;u=rz;v=rx;div=ay;}
+      else{face=rz>0?4:5;u=rx;v=ry;div=az;}
+      const tile=faces[face],column=Math.min(faceSize-1,((u/div+1)*faceSize*.5)|0);
+      const row=Math.min(faceSize-1,((v/div+1)*faceSize*.5)|0),base=(row*faceSize+column)*4;
+      const cos=d/(BALL*Math.sqrt(a)),rim=1-cos,fade=smooth(open*1.35-.34,open*1.35,rim);
+      const gray=.24*tile[base]+.61*tile[base+1]+.15*tile[base+2];
+      const gain=1.24-.28*rim,light=gray*.56-24+rim**6*84;
+      for(let j=0;j<3;j++)pixels[index+j]=(light+tile[base+j]*.44)*gain+j*4;
+      pixels[index+3]=255*fade;
+    }
+    chromeCtx.putImageData(im,0,0);
+    ctx.drawImage(chromeLayer,x0,y0,w,h);
+    surfaceStats.chrome=true;
+  }
+  function drawShell(scene,paddles){
+    surfaceStats={visible:0,maxCurvature:0,samples:[]};
+    const toEye=sub(scene.position,scene.center),distance=Math.hypot(...toEye),outside=distance>BALL*1.00001;
+    if(outside){
+      const n=unit(toEye),a=unit(cross(n,Math.abs(n[2])>.95?[0,1,0]:[0,0,1])),b=cross(n,a);
+      for(const factor of [1,.965]){
+        const radius=BALL*factor;
+        if(distance<=radius)continue;
+        const depth=radius*radius/distance,around=radius*Math.sqrt(1-(radius/distance)**2);
+        const pts=Array.from({length:129},(_,i)=>scene.center.map((v,k)=>v+n[k]*depth+around*(a[k]*Math.cos(i*TAU/128)+b[k]*Math.sin(i*TAU/128))));
+        if(factor===1)drawChrome(scene,paddles,pts);
+        if(factor===1||!surfaceStats.chrome)drawPath(line(pts,factor===1?'artNavy':'chrome',factor===1?1.2:.9,true,false),scene,factor===1?.7:.34);
+      }
+      if(surfaceStats.chrome&&(scene.riding||time<3.28))return;
+      // A few shallow curved highlights make the transparent wall readable before entry.
+      for(const latitude of [-.42,.12,.56]){
+        const rr=Math.sqrt(1-latitude*latitude);
+        const pts=Array.from({length:67},(_,i)=>{
+          const angle=i*TAU/66;
+          return scene.center.map((v,k)=>v+BALL*([rr*Math.cos(angle),rr*Math.sin(angle),latitude][k]));
+        });
+        const front=pts.map(p=>dot(sub(p,scene.center),sub(scene.position,p))>0?p:null);
+        let run=[];
+        for(const point of front){if(point)run.push(point);else if(run.length){drawPath(line(run,'quiet',.8),scene,.24);run=[];}}
+        if(run.length)drawPath(line(run,'quiet',.8),scene,.24);
+      }
+    }
+    if(distance>7*BALL)return;
+    const amount=smooth(7*BALL,1.5*BALL,Math.min(distance,7*BALL));
+    for(const mark of scuffs){
+      const middle=surfacePoint(mark.normal,scene),normal=sub(middle,scene.center);
+      if(outside&&dot(normal,sub(scene.position,middle))<=0)continue;
+      const screen=project(middle,scene);
+      if(!screen||screen[0]<-30||screen[0]>width+30||screen[1]<-30||screen[1]>height+30)continue;
+      const path=mark.points.map(n=>surfacePoint(n,scene));
+      drawPath(line(path,'ink',mark.width),scene,mark.opacity*(outside?amount*(scene.riding?.1:.12+.88*smooth(3.3,4.3,time)):1));
+      const first=project(path[0],scene),middlePoint=project(path[5],scene),end=project(path[10],scene);
+      if(first&&middlePoint&&end){
+        const dx=end[0]-first[0],dy=end[1]-first[1],length=Math.hypot(dx,dy);
+        if(length>.01)surfaceStats.maxCurvature=Math.max(surfaceStats.maxCurvature,Math.abs(dx*(middlePoint[1]-first[1])-dy*(middlePoint[0]-first[0]))/length);
+      }
+      surfaceStats.visible++;
+      surfaceStats.samples.push({id:mark.id,x:screen[0],y:screen[1]});
+    }
+    if(!outside){
+      ctx.globalAlpha=.14;ctx.strokeStyle=colors.quiet;ctx.lineWidth=.8;ctx.beginPath();
+      ctx.ellipse(width*.5,height*.49,width*.487,height*.475,0,0,TAU);ctx.stroke();ctx.globalAlpha=1;
+    }
+  }
+  function flipper(paddle,scene){
+    const {side,angle,rest=TABLE.rest}=paddle;
+    const raised=clamp(((side<0?angle:Math.PI-angle)-rest)/(TABLE.raised-rest)),anticipation=0;
+    const strike=events.findLast(e=>e.kind==='flipper'&&e.id===paddle.id)||{t:-100};
+    const {pivot,end,profile}=flipperGeometry(side,angle,paddle);
+    const low=.045,top=.55,tone=side<0?'leftFlipper':'rightFlipper';
+    const lift=p=>.16*raised*clamp(((p[0]-pivot[0])*Math.cos(angle)+(p[1]-pivot[1])*Math.sin(angle))/(paddle.length??TABLE.length));
+    const faces=[];
+    for(let i=0;i<profile.length;i++){
+      const a=profile[i],b=profile[(i+1)%profile.length],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2,(low+top)/2];
+      const normal=[a[1]-b[1],b[0]-a[0],0];
+      if(dot(normal,sub(scene.position,tablePoint(mid,scene)))>0){
+        const points=chain([[...a,low+lift(a)],[...b,low+lift(b)],[...b,top+lift(b)],[...a,top+lift(a)]],true);
+        faces.push({center:mid,shape:line(points,tone,1,true,wash(tone,.32))});
+      }
+    }
+    faces.sort((a,b)=>dot(sub(tablePoint(b.center,scene),scene.position),scene.forward)-dot(sub(tablePoint(a.center,scene),scene.position),scene.forward));
+    const paths=faces.map(f=>f.shape);
+    if(scene.position[2]>top*scene.tableHeight){
+      paths.push(line(chain(profile.map(p=>[...p,top+lift(p)]),true),tone,1.8,true,wash(tone,.20)));
+      paths.push(line(ring(pivot[0],pivot[1],top+.006,.105),'ink',1));
+      paths.push(line(sampleLine([pivot[0]+Math.cos(angle)*.45,pivot[1]+Math.sin(angle)*.45,top+.008],[end[0]-Math.cos(angle)*.18,end[1]-Math.sin(angle)*.18,top+.008]),tone,2));
+    }
+    let screenHeight=0,screenBounds={left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
+    for(const p of profile){
+      const a=projectTable([...p,low+lift(p)],scene),b=projectTable([...p,top+lift(p)],scene);
+      for(const point of [a,b])if(point){screenBounds.left=Math.min(screenBounds.left,point[0]);screenBounds.right=Math.max(screenBounds.right,point[0]);screenBounds.top=Math.min(screenBounds.top,point[1]);screenBounds.bottom=Math.max(screenBounds.bottom,point[1]);}
+      if(a&&b&&Math.max(a[0],b[0])>=0&&Math.min(a[0],b[0])<=width)screenHeight=Math.max(screenHeight,Math.hypot(a[0]-b[0],a[1]-b[1]));
+    }
+    flipperStats.push({id:paddle.id,side:side<0?'left':'right',color:colors[tone],bottom:low,top,screenHeight,screenBounds,visibleFaces:paths.length,anticipation,swing:raised,tipLift:.16*raised,strikeTime:strike.t});
+    return {side,center:[(pivot[0]+end[0])/2,(pivot[1]+end[1])/2,(low+top)/2],paths};
+  }
+  function seatAndConsole(scene){
+    const opacity=smooth(CROSSING-1.8,CROSSING-1.32,time)*(1-smooth(CROSSING+.65,SEATED-.1,time));
+    chairStats={visible:opacity>.01,parts:[],opacity};
+    if(opacity<.005)return;
+    const world=p=>scene.center.map((v,i)=>v+BALL*p[i]*(i===2?1:-1));
+    const outline=(points,tone='quiet',fill=false,weight=1,alpha=opacity)=>drawPath(line(chain(points.map(world),true),tone,weight,true,fill),scene,alpha);
+    const parts=[];
+    function panel(name,points,tone,alpha,weight=1.6,fillTone=tone){parts.push({name,points,tone,fillTone,alpha,weight,center:points.reduce((a,p)=>a.map((v,i)=>v+p[i]/points.length),[0,0,0])});}
+    function rounded(x0,y0,x1,y1,z,r=.08){const pts=[];for(const [cx,cy,start]of [[x1-r,y1-r,0],[x0+r,y1-r,Math.PI/2],[x0+r,y0+r,Math.PI],[x1-r,y0+r,Math.PI*1.5]])for(let i=0;i<=5;i++){const angle=start+i*Math.PI/10;pts.push([cx+r*Math.cos(angle),cy+r*Math.sin(angle),z]);}return pts;}
+    // Racing-style gaming chair: tall shoulder wings, head pillow, lumbar
+    // cushion, raised seat bolsters, adjustable arms and a five-spoke base.
+    const seat=rounded(-.34,-.02,.34,.53,-.40),seatBottom=seat.map(p=>[p[0],p[1],-.52]);
+    for(let i=0;i<seat.length;i++)panel('cushion edge',[seatBottom[i],seatBottom[(i+1)%seat.length],seat[(i+1)%seat.length],seat[i]],'ink',.45,1,'seatFabric');
+    panel('seat cushion',seat,'ink',.62,1.8,'seatFabric');
+    const back=[[-.30,-.10,-.43],[.30,-.10,-.43],[.27,-.16,-.08],[.37,-.23,.24],[.34,-.25,.35],[.21,-.28,.44],[.18,-.30,.62],[-.18,-.30,.62],[-.21,-.28,.44],[-.34,-.25,.35],[-.37,-.23,.24],[-.27,-.16,-.08]];
+    panel('backrest shell',back.map(p=>[p[0],p[1]-.075,p[2]]),'ink',.54,1.6,'seatFabric');
+    for(let i=0;i<back.length;i++)panel('backrest edge',[back[i],back[(i+1)%back.length],back[(i+1)%back.length].map((v,k)=>v-(k===1?.075:0)),back[i].map((v,k)=>v-(k===1?.075:0))],'cyan',.26,1);
+    panel('back cushion',back,'ink',.64,1.9,'seatFabric');
+    panel('centre back insert',[[-.19,-.075,-.31],[.19,-.075,-.31],[.16,-.20,.34],[-.16,-.20,.34]],'cyan',.16,1.2);
+    for(const side of [-1,1]){
+      panel('shoulder bolster',[[side*.19,-.20,-.22],[side*.27,-.13,-.15],[side*.37,-.20,.24],[side*.32,-.22,.34],[side*.21,-.24,.39],[side*.16,-.20,.25]],'cyan',.38,1.6);
+      panel('seat bolster',[[side*.22,.02,-.39],[side*.34,.02,-.30],[side*.34,.43,-.32],[side*.25,.51,-.39]],'cyan',.38,1.6);
+    }
+    panel('head pillow',[[-.17,-.235,.39],[.17,-.235,.39],[.18,-.25,.52],[.12,-.26,.57],[-.12,-.26,.57],[-.18,-.25,.52]],'cyan',.52,1.8);
+    panel('lumbar pillow',[[-.21,-.015,-.32],[.21,-.015,-.32],[.22,-.05,-.13],[.16,-.065,-.09],[-.16,-.065,-.09],[-.22,-.05,-.13]],'ink',.66,1.5,'seatFabric');
+    for(const side of [-1,1]){
+      const arm=rounded(side<0?-.47:.35,.015,side<0?-.35:.47,.40,-.16,.045);panel('armrest',arm,'ink',.60,1.8,'seatFabric');
+      panel(side<0?'left paddle button':'right paddle button',ring(side*.41,.12,-.145,.075,28),side<0?'leftFlipper':'rightFlipper',.85,2);
+      panel('button rim',ring(side*.41,.12,-.15,.092,28),'ink',.16,1.5);
+      panel('arm support',[[side*.39,.12,-.17],[side*.43,.12,-.17],[side*.40,.18,-.53],[side*.36,.18,-.53]],'ink',.48,1.3,'seatFabric');
+    }
+    panel('seat pedestal',[[-.07,.19,-.50],[.07,.19,-.50],[.065,.19,-.73],[-.065,.19,-.73]],'ink',.52,1.5,'seatFabric');
+    for(let i=0;i<5;i++){const a=i*TAU/5,dx=Math.cos(a),dy=Math.sin(a),x=.39*dx,y=.20+.39*dy;panel('base spoke',[[.06*dx-.035*dy,.20+.06*dy+.035*dx,-.69],[.06*dx+.035*dy,.20+.06*dy-.035*dx,-.69],[x+.04*dy,y-.04*dx,-.78],[x-.04*dy,y+.04*dx,-.78]],'ink',.46,1.5,'seatFabric');}
+    // A deliberately over-equipped armrest: cup holder and an orange soda can.
+    const cupX=.52,cupY=.31,canRadius=.075,cupRadius=.125;
+    panel('cup holder',ring(cupX,cupY,-.20,cupRadius,32),'ink',.40,1.9,'seatFabric');
+    panel('soda can bottom',ring(cupX,cupY,-.18,canRadius,24),'leftFlipper',.65,1.2);
+    for(let i=0;i<16;i++){const a=i*TAU/16,b=(i+1)*TAU/16;panel('soda can',[[cupX+canRadius*Math.cos(a),cupY+canRadius*Math.sin(a),-.18],[cupX+canRadius*Math.cos(b),cupY+canRadius*Math.sin(b),-.18],[cupX+canRadius*Math.cos(b),cupY+canRadius*Math.sin(b),.07],[cupX+canRadius*Math.cos(a),cupY+canRadius*Math.sin(a),.07]],'leftFlipper',.64,.65);panel('can label',[[cupX+canRadius*1.005*Math.cos(a),cupY+canRadius*1.005*Math.sin(a),-.085],[cupX+canRadius*1.005*Math.cos(b),cupY+canRadius*1.005*Math.sin(b),-.085],[cupX+canRadius*1.005*Math.cos(b),cupY+canRadius*1.005*Math.sin(b),-.025],[cupX+canRadius*1.005*Math.cos(a),cupY+canRadius*1.005*Math.sin(a),-.025]],'consoleEdge',.62,.4,'bg');}
+    panel('can lid',ring(cupX,cupY,.072,canRadius,32),'ink',.18,1.4,'console');
+    panel('pull tab',ring(cupX,cupY-.01,.077,.026,20),'ink',.12,1.1,'console');
+    panel('can opening',ring(cupX,cupY+.031,.078,.017,20),'ink',.70,.8);
+    panel('cup holder rim',ring(cupX,cupY,-.125,cupRadius,32),'ink',.12,2.1,'seatFabric');
+    parts.sort((a,b)=>dot(sub(world(b.center),scene.position),scene.forward)-dot(sub(world(a.center),scene.position),scene.forward));
+    for(const part of parts){outline(part.points,part.tone,wash(part.fillTone,part.alpha),part.weight);chairStats.parts.push(part.name);}
+    for(const x of [-.18,.18])drawPath(line(chain([[x,.06,-.397],[x,.42,-.397]].map(world)),'cyan',1.1),scene,opacity*.8);
+  }
+  function drawDirectionalImpact(scene){
+    directionalStats={visible:false};if(!scene.riding||overview>0)return;
+    const event=events.findLast(e=>e.kind==='collision'&&scene.rideTime>=e.t&&(scene.rideTime-e.t)/RIDE_RATE<IMPACT_SECONDS);
+    if(!event)return;
+    const direction=classifyImpact([-event.nx,-event.ny,0],event.viewYaw);
+    directionalStats={...drawImpactCue(ctx,{width,height,direction,colour:colors[event.tone],age:(scene.rideTime-event.t)/RIDE_RATE,strength:clamp(-event.beforeNormalSpeed/12,.35,1)}),objectTone:event.tone,obstacle:event.obstacle};
+  }
+  function drawCockpit(scene){
+    const opacity=smooth(CROSSING+.5,SEATED-.1,time)*(1-smooth(0,.18,overview)),zoom=scene.push;
+    cockpitStats={visible:opacity>.01,seated:smooth(CROSSING,SEATED,time),push:zoom,clearWindowFraction:1,consoleHeightFraction:0};
+    if(opacity<.005)return;
+    const left=width*mix(.12,.012,zoom),right=width-left;
+    const top=height*mix(.12,.010,zoom),bottom=height*mix(.73,.943,zoom);
+    const radius=Math.min((right-left)*.13,(bottom-top)*.22);
+    function windowPath(){
+      ctx.moveTo(left+radius,top);ctx.quadraticCurveTo(width*.5,top-height*.025,right-radius,top);
+      ctx.quadraticCurveTo(right,top,right,top+radius);ctx.lineTo(right,bottom-radius);
+      ctx.quadraticCurveTo(right,bottom,right-radius,bottom);ctx.quadraticCurveTo(width*.5,bottom+height*.025,left+radius,bottom);
+      ctx.quadraticCurveTo(left,bottom,left,bottom-radius);ctx.lineTo(left,top+radius);ctx.quadraticCurveTo(left,top,left+radius,top);ctx.closePath();
+    }
+    ctx.globalAlpha=opacity;ctx.beginPath();ctx.rect(0,0,width,height);windowPath();ctx.fillStyle=colors.console;ctx.fill('evenodd');
+    ctx.beginPath();windowPath();ctx.strokeStyle=colors.consoleEdge;ctx.lineWidth=mix(3.5,1.6,zoom);ctx.stroke();
+    // Two separated armrests frame the view; there is no tray across the middle.
+    for(const side of [-1,1]){const x=width*(side<0?.025:.845),y=height*.865,armWidth=width*.13;ctx.fillStyle=colors.console;ctx.strokeStyle=colors.consoleEdge;ctx.lineWidth=1.8;ctx.beginPath();ctx.roundRect(x,y,armWidth,height*.16,Math.min(15,width*.025));ctx.fill();ctx.stroke();}
+    const canX=width*.93,canY=height*.84,canW=Math.max(12,width*.026),canH=Math.max(22,height*.09);
+    ctx.fillStyle=colors.leftFlipper;ctx.globalAlpha=opacity*.75;ctx.beginPath();ctx.roundRect(canX-canW/2,canY-canH,canW,canH,canW*.2);ctx.fill();ctx.strokeStyle=colors.consoleEdge;ctx.lineWidth=1;ctx.stroke();ctx.beginPath();ctx.ellipse(canX,canY-canH,canW/2,canW*.18,0,0,TAU);ctx.fillStyle=colors.console;ctx.fill();ctx.stroke();ctx.fillStyle=colors.bg;ctx.fillRect(canX-canW/2,canY-canH*.5,canW,canH*.15);
+    ctx.globalAlpha=1;
+    cockpitStats.clearWindowFraction=((right-left)*(bottom-top)/(width*height))*.97;
+    cockpitStats.consoleHeightFraction=1-bottom/height;
+  }
+  const floorReferences=[{id:1,y:3.3425622298719047,tone:'accent',left:'LEFT',right:'RIGHT'},{id:2,y:2.737429449883705,tone:'cyan',left:'CENTRE',right:'CENTRE'},{id:3,y:2.540601675986383,tone:'gold',left:'RIGHT',right:'LEFT'}];
+  function drawContactLines(scene){
+    const labels=[];
+    for(const band of floorReferences){
+      drawTablePath(line(sampleLine([-2.65,band.y,.014],[2.65,band.y,.014],.12),band.tone,2.2),scene,.88);
+      for(const side of [-1,1]){const p=projectTable([side*[1.5,.9,.3][band.id-1],band.y,.024],scene);if(!p)continue;const text=`${band.id} ${side<0?band.left:band.right}`;ctx.font='700 14px system-ui';const half=ctx.measureText(text).width/2,box={left:p[0]-half-4,right:p[0]+half+4,top:p[1]-21,bottom:p[1]-1};if(box.left<4||box.right>width-4||box.top<4||box.bottom>height-4||labels.some(b=>box.left<b.right&&box.right>b.left&&box.top<b.bottom&&box.bottom>b.top))continue;labels.push(box);ctx.textAlign='center';ctx.strokeStyle=colors.bg;ctx.lineWidth=3;ctx.strokeText(text,p[0],p[1]-5);ctx.fillStyle=colors[band.tone];ctx.fillText(text,p[0],p[1]-5);}
+    }
+  }
+  function drawOverviewMarker(scene){
+    overviewMarker=null;
+    if(overview<.57)return;
+    const spot=project(scene.center,scene);
+    if(!spot||spot[0]<0||spot[0]>width||spot[1]<0||spot[1]>height)return;
+    const [x,y]=spot,opacity=smooth(.57,.88,overview),r=8;
+    const heading=scene.ball.yaw;
+    const ahead=project(vadd(scene.center,[Math.sin(heading)*scene.tableScale,Math.cos(heading)*scene.tableScale,0]),scene);
+    ctx.save();ctx.globalAlpha=opacity;
+    if(ahead){
+      const dx=ahead[0]-x,dy=ahead[1]-y,d=Math.hypot(dx,dy);
+      if(d>.001){
+        const u=dx/d,v=dy/d,tx=x+u*29,ty=y+v*29;
+        ctx.beginPath();ctx.moveTo(x+u*r,y+v*r);ctx.lineTo(tx,ty);ctx.lineWidth=3;ctx.strokeStyle=colors.bg;ctx.stroke();ctx.lineWidth=1.7;ctx.strokeStyle=colors.leftFlipper;ctx.stroke();
+        ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx-u*8-v*5,ty-v*8+u*5);ctx.lineTo(tx-u*8+v*5,ty-v*8-u*5);ctx.closePath();ctx.fillStyle=colors.leftFlipper;ctx.fill();
+      }
+    }
+    ctx.beginPath();ctx.arc(x,y,r+3,0,TAU);ctx.fillStyle=colors.bg;ctx.fill();
+    const steel=ctx.createLinearGradient(x-3,y-r,x+3,y+r);
+    for(const [v,tone] of [[0,'#273348'],[.24,'#fff'],[.5,'#7e95a8'],[.56,'#1e2d45'],[.88,'#cedce5'],[1,'#38455c']])steel.addColorStop(v,tone);
+    ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=steel;ctx.fill();ctx.strokeStyle=colors.leftFlipper;ctx.lineWidth=2;ctx.stroke();
+    ctx.font='700 12px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';
+    const lx=clamp(x,25,width-25),ly=y<30?y+27:y-13;
+    ctx.lineWidth=4;ctx.strokeStyle=colors.bg;ctx.strokeText('YOU',lx,ly);ctx.fillStyle=colors.ink;ctx.fillText('YOU',lx,ly);
+    ctx.restore();overviewMarker={x,y,heading};
+  }
+  function drawTargetLabel(obj,scene){
+    if(!obj.scoreKind)return;
+    // On the upright clown panel the value belongs on its plinth.
+    const at=projectTable(obj.scoreKind==='clown'&&overview<.8?[0,clownY,.21]:obj.cap,scene);if(!at)return;
+    if(at[0]<25||at[0]>width-25||at[1]<12||at[1]>height-18)return;
+    const active=obj.scoreKind==='target'&&!!(scene.ball.targetMask&(1<<obj.targetIndex));
+    const recent=events.findLast(e=>e.kind==='score'&&e.id===obj.colliderId);
+    const flash=recent&&scene.rideTime-recent.t<.24*RIDE_RATE;
+    const distance=Math.hypot(...sub(tablePoint(obj.cap,scene),scene.position));
+    const size=overview>.8||!scene.riding?11:clamp(26-distance*.7,10,18);
+    if(!scene.riding&&time<.1)return;
+    const text=obj.scoreKind==='saucer'?'UFO · 2000':obj.scoreKind==='clown'?'CLOWN · 1000':obj.scoreKind==='target'?(active?'✓':'250'):'100';
+    ctx.save();ctx.font=`700 ${size}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
+    const tw=ctx.measureText(text).width+10;
+    const bounds={left:at[0]-tw/2,right:at[0]+tw/2,top:at[1]-size*.8,bottom:at[1]+size*.8};
+    if(bounds.left<2||bounds.right>width-2||scoreLabels.some(b=>bounds.left<b.right&&bounds.right>b.left&&bounds.top<b.bottom&&bounds.bottom>b.top)){ctx.restore();return;}
+    scoreLabels.push(bounds);
+    if(obj.scoreKind==='clown'||obj.scoreKind==='saucer'||active||flash){ctx.beginPath();ctx.roundRect(at[0]-tw/2,at[1]-size*.75,tw,size*1.5,6);ctx.fillStyle=flash?colors.artAmber:colors.bg;ctx.globalAlpha=.9;ctx.fill();}
+    ctx.globalAlpha=.98;ctx.lineWidth=3;ctx.strokeStyle=colors.bg;ctx.strokeText(text,...at);ctx.fillStyle=active?colors.leftFlipper:colors.ink;ctx.fillText(text,...at);ctx.restore();
+  }
+  const titleScreen=document.querySelector('[data-title]'),resultScreen=document.querySelector('[data-result]');
+  const nextButton=resultScreen.querySelector('[data-next]'),enter=titleScreen.querySelector('[data-enter]');
+  const ballLabel=root.querySelector('[data-ball-number]');
+  const format=value=>value.toLocaleString('en-US');
+  let completed=[],match=null,finished=false;
+  const totalBefore=()=>completed.reduce((a,b)=>a+b,0);
+  function drawMatch(total){
+    // Uniform 00,10,...90. Reject the six values that would bias a byte modulo 10.
+    const byte=new Uint8Array(1);
+    do{crypto.getRandomValues(byte);}while(byte[0]>=250);
+    const draw=(byte[0]%10)*10,target=total%100;
+    return {target,draw,won:target===draw};
+  }
+  function showResult(ball){
+    if(finished)return;
+    finished=true;
+    const tally=[...completed,ball.score],number=tally.length,total=totalBefore()+ball.score;
+    if(number===3&&match===null)match=drawMatch(total);
+    const bonus=number===3&&match.won;
+    const over=number>=3&&!bonus;
+    const heading=bonus?'Extra ball!':over?'Game over':'Ball '+number+' complete';
+    resultScreen.querySelector('h2').textContent=heading;
+    const list=resultScreen.querySelector('[data-scores]');
+    list.replaceChildren();
+    tally.forEach((value,i)=>{
+      const line=document.createElement('div'),name=document.createElement('span'),amount=document.createElement('b');
+      name.textContent=i===3?'Extra ball':'Ball '+(i+1);amount.textContent=format(value);
+      line.append(name,amount);list.append(line);
+    });
+    resultScreen.querySelector('[data-total]').textContent=format(total);
+    const detail=resultScreen.querySelector('[data-match]');
+    detail.hidden=number!==3;
+    if(number===3){
+      const pair=n=>String(n).padStart(2,'0');
+      detail.textContent='Score ends in '+pair(match.target)+' · Draw '+pair(match.draw)+(bonus?' · Match!':' · No match');
+    }
+    nextButton.textContent=bonus?'Launch extra ball':over?'Play again':'Launch ball '+(number+1);
+    resultScreen.hidden=false;root.inert=true;nextButton.focus({preventScroll:true});
+  }
+  function continueGame(){
+    if(!finished)return;
+    if(completed.length===3||(completed.length===2&&!match.won)){
+      completed=[];match=null;
+    }else completed.push(game.state.score);
+    launchBall();
+  }
+  function launchBall(){
+    finished=false;resultScreen.hidden=true;root.inert=false;
+    pause();clearOverview();game.reset();draw(ENTRY);label();save();startPlaying();play.focus({preventScroll:true});
+  }
+  function updateScore(scene){
+    const scored=scene.ball;
+    const scoreText=format(totalBefore()+scored.score);
+    const current=completed.length===3?'Extra ball':'Ball '+(completed.length+1)+'/3';
+    if(ballLabel.textContent!==current)ballLabel.textContent=current;
+    if(scoreLabel.textContent!==scoreText)scoreLabel.textContent=scoreText;
+    const bankText=[0,1,2,3,4,5].map(i=>(scored.targetMask&(1<<i))?'●':'○').join('');
+    const formatted=bankText.slice(0,3)+' '+bankText.slice(3);
+    if(bankLabel.textContent!==formatted)bankLabel.textContent=formatted;
+    const bankDescription=(bankText.split('●').length-1)+' of 6 side targets hit';
+    if(bankLabel.getAttribute('aria-label')!==bankDescription)bankLabel.setAttribute('aria-label',bankDescription);
+    if(scored.capture&&overview===0){
+      awardLabel.hidden=false;
+      awardLabel.dataset.docked='true';
+      awardLabel.style.setProperty('--charge',scored.capture.ticks*10+'%');
+      awardLabel.textContent='UFO BONUS   +'+scored.capture.points.toLocaleString('en-US');
+      return;
+    }
+    delete awardLabel.dataset.docked;
+    const award=scored.lastAward;
+    const visible=!!award&&scene.riding&&overview===0&&(scene.rideTime-award.t)/RIDE_RATE<.85;
+    awardLabel.hidden=!visible;
+    if(visible){const label='+'+award.points.toLocaleString('en-US')+' · '+award.label;if(awardLabel.textContent!==label)awardLabel.textContent=label;}
+  }
+  function draw(clock=time){
+    time=Math.max(0,clock);drawnPoints=0;shadeStats={fills:0,maxOpacity:0};
+    const scene=sceneAt(time);
+    const showTitle=time===0&&!playing&&!scene.ball.drained;
+    if(titleScreen.hidden===showTitle)titleScreen.hidden=!showTitle;
+    if(!scene.ball.drained&&finished){finished=false;resultScreen.hidden=true;}
+    root.inert=showTitle||finished;
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);ctx.fillStyle=colors.bg;ctx.fillRect(0,0,width,height);
+    ctx.lineJoin='round';ctx.lineCap='round';
+    drawTablePath(line(floor,'quiet',.9,true,wash('accent',.065)),scene);
+    drawPlayfieldArt(scene);
+    drawContactLines(scene);
+    flipperStats=[];
+    const paddles=scene.ball.paddles.map(p=>flipper(p,scene));
+    const sorted=objects.filter(o=>!o.gate||scene.ball.gateClosed).concat(paddles,plunger(scene)).sort((a,b)=>dot(sub(tablePoint(b.center,scene),scene.position),scene.forward)-dot(sub(tablePoint(a.center,scene),scene.position),scene.forward));
+    for(const obj of sorted)for(const shape of obj.paths){
+      const rear=shape.faceNormal&&dot(shape.faceNormal,sub(scene.position,tablePoint(obj.center,scene)))<0;
+      if(shape.lamp!==undefined&&scene.ball.capture){
+        const lit=shape.lamp<scene.ball.capture.ticks;
+        drawTablePath({...shape,tone:lit?'green':'chrome',weight:lit?7:3},scene);
+      }else if(rear)drawTablePath({...shape,fill:false,weight:.45},scene,.16);
+      else drawTablePath(shape,scene);
+    }
+    scoreLabels.length=0;
+    // Nearer labels and the clown objective get priority over distant ones.
+    const labeled=sorted.filter(obj=>obj.scoreKind).reverse();
+    const priority=o=>Number(['clown','saucer'].includes(o.scoreKind));
+    labeled.sort((a,b)=>priority(b)-priority(a));
+    for(const obj of labeled)drawTargetLabel(obj,scene);
+    seatAndConsole(scene);drawShell(scene,paddles);drawCockpit(scene);drawDirectionalImpact(scene);drawOverviewMarker(scene);
+    updateScore(scene);
+    const next=overviewAnimating?(overviewTarget?'Rising above the table · Paused':'Returning to your seat · Paused'):overview>0?'Paused · YOU and your viewing direction':time<.02?'Hit the clown, catch the UFO and light six targets':time<CROSSING-.5?'Approaching the ball wall':time<CROSSING+.4?'Passing through the ball wall':time<SEATED?'Settling into the seat':time<ENTRY?'Moving up to the wide window':time<ENTRY+SHOT_HOLD?'Watch the plunger':scene.ball.capture?'UFO captured the ball · Charging kickout':scene.ball.phase==='shooter-lane'?'Launching up the right side':scene.ball.phase==='top-arc'?'Rounding the top of the table':scene.ball.drained?'Ball complete':scene.ball.completedBanks?'Bank complete · Try another!':'Clown 1,000 · UFO 2,000 · Light all six';
+    if(scene.ball.drained&&!finished){if(playing)pause();showResult(scene.ball);save();}
+    root.querySelectorAll('[data-paddle]').forEach(b=>b.disabled=scene.ball.drained||overview>0||overviewAnimating);
+    if(next!==phase){phase=next;stage.textContent=next;}
+    if(time>=Number(seek.max))seek.max=String(60*(1+Math.floor(time/60)));
+    seek.value=String(time);
+    root.dataset.phase=scene.riding?'inside':time>.02?'descent':'above';
+    root.dataset.time=time.toFixed(3);root.dataset.points=String(drawnPoints);
+    root.dataset.shell=scene.shellDistance<BALL?'inside':'outside';root.dataset.scuffs=String(surfaceStats.visible);
+    root.dataset.cockpit=!cockpitStats.visible?'outside':scene.push>=.999?'at-window':'seating';
+    root.dataset.motion=time<ENTRY+SHOT_HOLD?'waiting':scene.ball.phase;
+    root.dataset.overview=overviewAnimating?(overviewTarget?'rising':'returning'):overview>0?'above':'inside';
+    const overviewButtonLabel=time>=ENTRY?'Overview':'Above table';
+    if(above.textContent!==overviewButtonLabel)above.textContent=overviewButtonLabel;
+  }
+  function resize(){const rect=canvas.getBoundingClientRect();width=Math.max(240,rect.width);height=Math.max(140,rect.height);dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);palette();draw();}
+  function label(){play.textContent=playing?'Pause':overviewAnimating?(overviewTarget?'Continue':'Pause'):overview>0?'Continue':game.state.drained?'New ball':time===0?'Enter the ball':'Continue';above.textContent=time>=ENTRY?'Overview':'Above table';}
+  function pause(){playing=false;releaseControls();cancelAnimationFrame(raf);last=0;label();}
+  function clearOverview(){cancelAnimationFrame(raf);overview=0;overviewTarget=0;overviewAnimating=false;last=0;}
+  function startPlaying(){titleScreen.hidden=true;root.inert=false;playing=true;last=0;label();raf=requestAnimationFrame(animate);}
+  function moveOverview(target){
+    pause();overviewTarget=target;overviewAnimating=true;
+    const from=overview,duration=OVERVIEW_SECONDS*1000*Math.abs(target-from);
+    const start=performance.now();
+    function frame(now){
+      const fraction=duration>0?clamp((now-start)/duration):1;
+      overview=mix(from,target,fraction);
+      if(fraction>=1){overview=target;overviewAnimating=false;draw();label();if(!target&&!game.state.drained)startPlaying();else save();return;}
+      draw();label();raf=requestAnimationFrame(frame);
+    }
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)frame(start+duration);else{draw();label();raf=requestAnimationFrame(frame);}
+  }
+  function save(){window.openai?.setWidgetState?.({modelContent:{concept:'inside-pinball-manual-v1',view:root.dataset.phase},privateContent:{concept:'inside-pinball-manual-v1',time,inputs:game.inputs,completed,match}})?.catch(()=>{});}
+  function animate(now){
+    if(!playing)return;const dt=last?Math.min((now-last)/1000,.08):0;last=now;
+    draw(time+dt);if(playing)raf=requestAnimationFrame(animate);
+  }
+  enter.addEventListener('click',()=>{play.click();play.focus({preventScroll:true});});
+  nextButton.addEventListener('click',continueGame);
+  play.addEventListener('click',()=>{
+    if(finished){continueGame();return;}
+    if(overviewAnimating){moveOverview(overviewTarget?0:1);return;}
+    if(overview>0){if(game.state.drained){newBall();startPlaying();}else moveOverview(0);return;}
+    if(playing){if(time>=ENTRY&&!game.state.drained)moveOverview(1);else{pause();save();}return;}
+    if(game.state.drained)newBall();
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches&&time<ENTRY)draw(ENTRY);
+    startPlaying();
+  });
+  above.addEventListener('click',()=>{if(time>=ENTRY){if(!overviewAnimating&&overview===1)return;moveOverview(1);return;}pause();clearOverview();game.reset();draw(0);label();save();});
+  seek.addEventListener('input',()=>{pause();clearOverview();draw(Number(seek.value));label();});
+  seek.addEventListener('change',save);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing)pause();if(overviewAnimating){pause();overview=1;overviewTarget=1;overviewAnimating=false;draw();label();save();}}});
+  function restoreGame(state){
+    completed=Array.isArray(state.completed)&&state.completed.length<=3&&state.completed.every(n=>Number.isSafeInteger(n)&&n>=0)?state.completed.slice():[];
+    match=state.match??null;
+    finished=false;resultScreen.hidden=true;
+    for(const input of state.inputs||[])game.control(input.side,input.down,input.t);
+  }
+  window.addEventListener('openai:set_globals',event=>{
+    const state=event.detail?.globals?.widgetState?.privateContent;
+    if(state?.concept==='inside-pinball-manual-v1'&&Number.isFinite(state.time)){pause();clearOverview();game.reset();restoreGame(state);draw(state.time);label();}
+  });
+  const restored=window.openai?.widgetState?.privateContent;
+  if(restored?.concept==='inside-pinball-manual-v1'&&Number.isFinite(restored.time)){restoreGame(restored);time=Math.max(0,restored.time);}
+  new ResizeObserver(resize).observe(canvas);
+  new MutationObserver(()=>{palette();draw();}).observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme']});
+  const controls=root.querySelectorAll('[data-paddle]');
+  function setControl(side,held){if(time<ENTRY||game.state.drained||overview>0||overviewAnimating)return false;game.control(side,held,Math.max(0,time-ENTRY-SHOT_HOLD)*RIDE_RATE);controls.forEach(b=>{if(Number(b.dataset.paddle)===side)b.setAttribute('aria-pressed',String(held));});return true;}
+  function releaseControls(){if(typeof game==='undefined')return;for(const side of [-1,1])game.control(side,false);root.querySelectorAll('[data-paddle]').forEach(b=>b.setAttribute('aria-pressed','false'));}
+  function newBall(){
+    completed=[];match=null;finished=false;resultScreen.hidden=true;root.inert=false;
+    pause();clearOverview();game.reset();draw(ENTRY);label();
+  }
+  root.querySelector('[data-newball]').addEventListener('click',()=>{
+    if(completed.length||game.state.score){
+      const resume=playing;pause();
+      if(!confirm('Restart from ball 1 and clear your score?')){if(resume)startPlaying();return;}
+    }
+    newBall();save();startPlaying();
+  });
+  for(const button of controls){button.addEventListener('pointerdown',event=>{event.preventDefault();button.setPointerCapture(event.pointerId);setControl(Number(button.dataset.paddle),true);});for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,()=>setControl(Number(button.dataset.paddle),false));}
+  const keySide=event=>['ArrowLeft','KeyA'].includes(event.code)?-1:['ArrowRight','KeyD'].includes(event.code)?1:0;
+  window.addEventListener('keydown',event=>{const side=keySide(event);if(side&&!event.repeat){event.preventDefault();setControl(side,true);}});
+  window.addEventListener('keyup',event=>{const side=keySide(event);if(side){event.preventDefault();setControl(side,false);}});window.addEventListener('blur',releaseControls);
+  root.pinballStudy={seek(t){pause();draw(t);label();},inspect(){const s=sceneAt(time);return {time,manual:true,camera:s.position,forward:s.forward,up:s.up,ball:structuredClone(s.ball),ballWorld:s.center,entryDuration:ENTRY,seatedTime:SEATED,crossing:CROSSING,rideRate:RIDE_RATE,worldSpeed:WORLD_SPEED,launchHold:SHOT_HOLD,tableScale:s.tableScale,tableHeight:s.tableHeight,shellRadius:BALL,shellDistance:s.shellDistance,surface:surfaceStats,flippers:flipperStats,cockpit:cockpitStats,chair:chairStats,impact:directionalStats,shading:shadeStats,launchGateClosed:s.ball.gateClosed,contactLean:s.contactLean,rearHitTimes:rearTimes(),floorReferences};},get events(){return events.slice();},audit(){return {ballRadius:TABLE_BALL,step:STEP,trace:structuredClone(trace),colliders,inputs:game.inputs.slice()};},control:setControl,newBall,fixture(state){game.fixture(state);time=ENTRY+SHOT_HOLD;draw(time);},advance(seconds){draw(time+seconds);},appearance(){return {chair:chairStats,contactLean:sceneAt(time).contactLean};}};
+  const originalInspect=root.pinballStudy.inspect;
+  root.pinballStudy.inspect=()=>({...originalInspect(),round:{completed:[...completed],match,finished,total:totalBefore()+game.state.score},overview,overviewAnimating,overviewTarget,playing,overviewMarker,viewSize:[width,height],tableBounds:{left:-TABLE.halfWidth,right:TABLE.halfWidth,bottom:TABLE.bottom,top:TABLE.top},scoringObjects:colliders.filter(c=>c.points||c.jackpot).map(c=>({id:c.id,kind:c.kind,points:c.points??c.jackpot,label:c.label}))});
+  const originalSeek=root.pinballStudy.seek,originalFixture=root.pinballStudy.fixture;
+  root.pinballStudy.seek=t=>{clearOverview();originalSeek(t);};
+  root.pinballStudy.fixture=state=>{pause();clearOverview();originalFixture(state);label();};
+  resize();label();
+  if(new URL(location.href).searchParams.get('chair')==='1'){draw(3.65);label();}
+
+})();
+</script>
+
+<style>
+@media (max-height: 540px) and (orientation: landscape) {
+  #inside-pinball-study [data-view] { height: max(190px, calc(100dvh - 165px)); }
+}
+</style>
+
+<script src="./install.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="./pilot-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pinball Pilot · Hit cues</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17191d;--quiet:#687587;--blue:#238cff;--border:#d4dae1}
+@media(prefers-color-scheme:dark){:root{--bg:#17191d;--ink:#f1f3f6;--quiet:#a5b0c1;--blue:#7cb8ff;--border:#49515c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.35 system-ui,sans-serif}
+.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:10px}header{display:flex;gap:16px;align-items:center;flex-wrap:wrap}h1{font-size:1rem;margin:0}a{font-size:.875rem;color:var(--quiet)}p{font-size:.875rem;margin:6px 0 0;color:var(--quiet);flex-basis:100%}.view{position:relative;min-height:0}[data-view]{display:block;width:100%;height:100%;touch-action:manipulation}[data-label]{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:.875rem;white-space:nowrap;pointer-events:none}
+.directions{display:grid;grid-template-columns:116px minmax(0,1fr);gap:16px;align-items:center}.dial{width:116px;height:116px;touch-action:none}.adjust{display:grid;gap:6px}.adjust label{font-size:.875rem}.adjust input{width:100%;accent-color:var(--blue);touch-action:pan-y}.legend{display:flex;justify-content:space-between;font-size:.75rem;color:var(--quiet)}.instruction{font-size:.8125rem;color:var(--quiet)}a:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-height:540px) and (orientation:landscape){.directions{grid-template-columns:82px minmax(0,1fr)}.dial{width:82px;height:82px}header p{margin:0}.app{gap:4px}.instruction{display:none}}
+</style>
+</head>
+<body>
+<main class="app" id="impact-preview">
+ <header><h1>Hit cues</h1><a href="./aim.html">Aiming practice</a><a href="./">Pinball Pilot</a><p>Drag the hit point around the ball, or slide through every angle. Release to see it fade.</p></header>
+ <div class="view"><canvas data-view aria-label="Continuous preview of a blue object's impact"></canvas><span data-label></span></div>
+ <div class="directions">
+  <canvas class="dial" data-dial tabindex="0" aria-label="Drag the hit point around the ball; use the angle slider for keyboard control"></canvas>
+  <div class="adjust"><label for="impact-angle">Hit angle <output data-angle-label></output></label><input id="impact-angle" data-angle type="range" min="0" max="360" step="0.1" value="135"><div class="legend"><span>Front</span><span>Right</span><span>Back</span><span>Left</span><span>Front</span></div><div class="instruction">Rear hits follow the same side of the rim. Front hits follow the contact point inside the window.</div></div>
+ </div>
+</main>
+<script type="module" src="./impact-preview.mjs?v=f3337a2f37d7"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 444" width="450" height="444">
+<defs>
+ <linearGradient id="metal" x2=".08" y2="1">
+  <stop stop-color="#233b62"/><stop offset=".17" stop-color="#709dcb"/><stop offset=".32" stop-color="#f2fbff"/><stop offset=".49" stop-color="#799abe"/><stop offset=".51" stop-color="#12213e"/><stop offset=".72" stop-color="#235583"/><stop offset=".89" stop-color="#c0e8ff"/><stop offset="1" stop-color="#45648a"/>
+ </linearGradient>
+ <linearGradient id="glass" x2=".33" y2="1"><stop stop-color="#18396a"/><stop offset=".47" stop-color="#091129"/><stop offset="1" stop-color="#085480"/></linearGradient>
+ <linearGradient id="white" x2=".9" y2=".48"><stop stop-color="#a2c1e5"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#d6edff"/></linearGradient>
+ <linearGradient id="orange" x2="0" y2="1"><stop stop-color="#ffc544"/><stop offset=".54" stop-color="#ff8136"/><stop offset="1" stop-color="#e44827"/></linearGradient>
+ <clipPath id="sphere"><circle cx="206" cy="290" r="133"/></clipPath>
+</defs>
+<g stroke="#071328" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+ <circle cx="206" cy="290" r="135" fill="url(#metal)" stroke="#96dcff" stroke-width="4"/>
+ <g clip-path="url(#sphere)" stroke="none">
+  <path fill="#162947" d="M50 255Q183 362 359 240V280Q207 386 55 291Z"/>
+  <path fill="#55d8fd" d="M58 281Q193 358 358 257Q277 353 129 320Z"/>
+  <path fill="#fff" d="M94 253Q106 209 149 198L129 228ZM88 288Q98 368 171 386Q107 343 103 301ZM242 378Q300 356 321 293L309 349Z"/>
+  <path fill="#ff9a3f" d="M262 332L345 281L337 298L290 328Z"/>
+  <path fill="#ddfaff" d="M142 395Q215 412 287 381Q231 428 142 395"/>
+  <path fill="#091d39" d="M98 275Q180 313 315 270Q227 338 98 275"/>
+ </g>
+ <ellipse cx="206" cy="219" rx="106" ry="39" fill="#06132c" stroke="#9ae2ff" stroke-width="6"/>
+ <path fill="url(#orange)" d="M125 226Q116 182 167 152L238 146Q261 146 290 174L331 142L364 179Q291 262 266 212L263 242Q195 268 125 226Z"/>
+ <path fill="#fcf4d7" d="M151 173L166 163L195 218L179 248L161 241L171 219Z M244 160L257 172L238 240L218 244Z" stroke-width="4"/>
+ <path d="M176 212L193 224L231 206L209 234L194 238Z" fill="#102443" stroke-width="3"/>
+ <path fill="#173660" d="M293 164L316 144L355 187L333 207Z"/>
+ <path d="M310 169L327 190" stroke="#72eaff" stroke-width="6"/>
+ <!-- Raised right glove, with an extended thumb and folded fingers. -->
+ <g transform="rotate(9 347 137)">
+  <path fill="url(#white)" d="M323 167Q298 148 306 123L319 98Q312 56 330 53Q349 50 352 93L385 93Q398 96 395 112L390 124Q394 132 387 142Q389 152 375 161Q374 174 341 173Z"/>
+  <path d="M357 95Q346 101 351 112L389 113M352 113Q343 127 356 131L388 131M355 132Q344 147 359 149H380M322 109Q348 114 344 125L328 135" stroke-width="5" fill="none"/>
+  <path d="M319 151L343 162" stroke="#6a92bf" stroke-width="5"/>
+ </g>
+ <g transform="rotate(-10 191 105)">
+  <path fill="url(#white)" d="M103 125Q79 20 183 15Q276 8 283 104L274 153L244 187L157 179L123 158Z"/>
+  <path d="M116 68Q151 28 221 42L245 51L234 63Q161 48 116 68Z" fill="url(#orange)" stroke-width="3"/>
+  <path d="M128 85Q142 65 244 68Q278 66 277 95L271 125Q257 145 170 139Q126 136 128 85Z" fill="url(#glass)"/>
+  <path d="M146 87Q184 71 231 80L171 91L149 108Z" fill="#46dbff" stroke="none"/>
+  <path d="M159 82L186 78M257 83L262 96" stroke="white" stroke-width="5"/>
+  <path d="M194 118Q187 102 202 98M235 115Q233 100 244 99" stroke="#e4fcff" fill="none" stroke-width="6"/>
+  <circle cx="121" cy="109" r="25" fill="#355b80"/><circle cx="121" cy="109" r="13" fill="#ff8939" stroke-width="4"/>
+  <path d="M145 131L151 161L206 181L247 184L264 151L209 159Z" fill="url(#orange)" stroke-width="5"/>
+  <path d="M177 155L193 162M210 169L238 167" fill="none" stroke-width="4"/>
+ </g>
+ <path fill="#173660" d="M109 195L150 187L166 228L117 237Z"/>
+ <path fill="url(#white)" d="M112 219Q151 208 169 218Q191 233 186 249Q179 267 167 253Q158 271 148 257Q135 267 129 254Q112 256 112 240Q100 233 112 219Z"/>
+ <path d="M125 234L129 254M144 232L148 256M162 231L167 253" stroke-width="4"/>
+</g>
+<path fill="#fff4b1" d="M66 119L74 150L104 158L74 166L66 197L58 166L28 158L58 150Z M359 224L364 243L383 248L364 253L359 272L354 253L335 248L354 243Z"/>
+<path fill="#8defff" d="M281 20L285 36L301 40L285 44L281 60L277 44L261 40L277 36Z"/>
+</svg>

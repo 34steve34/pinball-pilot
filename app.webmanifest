@@ -1,0 +1,19 @@
+{
+  "name": "Pinball Pilot",
+  "short_name": "Pinball Pilot",
+  "description": "Be the ball. Play first-person pinball from inside a chrome ball.",
+  "lang": "en",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#09162d",
+  "theme_color": "#09162d",
+  "categories": ["games"],
+  "icons": [
+    {"src":"./pilot-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./pilot-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"./pilot-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

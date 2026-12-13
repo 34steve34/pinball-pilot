@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="./pilot-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17191d">
+<title>Pinball Pilot · Aiming practice</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17191d;--quiet:#69717b;--blue:#238cff;--orange:#e25507;--teal:#007f85;--violet:#9160bd;--line:#d1d6dc;--panel:#f2f5f8}
+@media(prefers-color-scheme:dark){:root{--bg:#17191d;--ink:#f1f3f6;--quiet:#a7afb9;--blue:#7cb8ff;--orange:#fb6a22;--teal:#72d2cb;--violet:#c4a2ed;--line:#49505a;--panel:#232830}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.35 system-ui,sans-serif}button,a{-webkit-tap-highlight-color:transparent}button{font:600 .875rem/1.2 system-ui,sans-serif;min-height:42px;border:1px solid var(--line);border-radius:22px;background:var(--bg);color:var(--ink);padding:8px 16px;touch-action:manipulation;cursor:pointer}button:disabled{opacity:.48;cursor:default}button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid var(--blue);outline-offset:2px}a{color:var(--quiet);font-size:.875rem}h1{font-size:1rem;margin:0;font-weight:650}.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:7px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}.heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.targets{display:flex;gap:7px;margin-top:7px}.targets button{flex:1;padding:8px 10px;white-space:nowrap}.targets [aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.intro{margin:6px 0 0;color:var(--quiet);font-size:.875rem}.view{min-height:0;position:relative}canvas{display:block;width:100%;height:100%;touch-action:none}.cue{position:absolute;top:12px;left:50%;transform:translateX(-50%);max-width:90%;padding:4px 12px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--bg) 85%,transparent);font-size:.875rem;white-space:nowrap;pointer-events:none}.footer{display:grid;gap:7px}.result{min-height:42px;font-size:.875rem;display:flex;align-items:center}.actions{display:grid;grid-template-columns:1fr 1.35fr;gap:8px}.flip{background:var(--orange);color:#fff;border-color:var(--orange);min-height:52px;font-size:1rem;letter-spacing:.02em}.flip:active{filter:brightness(.88)}.start{background:var(--panel)}
+@media(max-height:540px) and (orientation:landscape){.header{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}.heading{justify-content:flex-start}.heading h1{font-size:.875rem}.targets{margin:0;gap:5px}.targets button{min-height:36px;padding:7px 14px}.intro{display:none}.footer{grid-template-columns:1fr auto;gap:12px;align-items:center}.result{max-width:55vw;min-height:38px}.actions{width:310px}.flip{min-height:44px}.app{gap:4px}.cue{top:7px;font-size:.8125rem}}
+@media(max-width:360px){button{padding:8px 10px}.heading h1{font-size:.9375rem}.targets button{font-size:.8125rem}.intro{font-size:.8125rem}.cue{font-size:.8125rem}}
+</style>
+</head>
+<body>
+<main class="app" id="aim-practice">
+ <header class="header">
+  <div class="heading"><h1>Aiming practice</h1><a href="./impacts.html">Hit cues</a><a href="./">Pinball Pilot</a></div>
+  <div class="targets" aria-label="Choose a target">
+   <button data-target="1" aria-pressed="false">1 · Left</button>
+   <button data-target="2" aria-pressed="true">2 · Centre</button>
+   <button data-target="3" aria-pressed="false">3 · Right</button>
+  </div>
+  <p class="intro">Same approach. Floor bands mark where ball and paddle meet. Tap once to swing.</p>
+ </header>
+ <div class="view"><canvas tabindex="0" aria-label="Inside the ball, approaching one orange paddle. Time your press to send the ball towards one of three targets."></canvas><div class="cue" data-cue>Choose a target, then start</div></div>
+ <footer class="footer">
+  <div class="result" data-result aria-live="polite">Meet at 1 for left, 2 for centre, 3 for right—or aim between the bands.</div>
+  <div class="actions"><button class="start" data-start>Start approach</button><button class="flip" data-flip disabled>FLIP</button></div>
+ </footer>
+</main>
+<script type="module" src="./aim-practice.mjs?v=f42a569cdc0a"></script>
+</body>
+</html>
