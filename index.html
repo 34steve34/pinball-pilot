@@ -34,6 +34,13 @@
 <body>
 <section class="pilot-screen" data-title aria-labelledby="pilot-title">
   <div class="orbit"></div>
+  <button type="button" class="btn pilot-sound" data-sound aria-label="Sound" aria-pressed="true" title="Mute sound">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/>
+        <path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
+        <path class="silent" d="m16 9 6 6m0-6-6 6"/>
+      </svg>
+    </button>
   <div class="launch-panel">
     <img class="pilot" alt="A racing pilot giving a thumbs-up from inside a silver pinball" src="./driver.svg">
     <div class="launch-menu">
@@ -105,6 +112,13 @@
     <button type="button" class="btn btn-primary" data-play>Enter the ball</button>
     <button type="button" class="btn" data-above>Above table</button>
     <button type="button" class="btn" data-newball>Restart game</button>
+    <button type="button" class="btn pilot-sound" data-sound aria-label="Sound" aria-pressed="true" title="Mute sound">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/>
+        <path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
+        <path class="silent" d="m16 9 6 6m0-6-6 6"/>
+      </svg>
+    </button>
     <div class="score-board"><b data-ball-number>Ball 1/3</b><strong data-score>0</strong><span>PTS</span><span data-bank aria-label="Side targets hit">○○○ ○○○</span></div>
     <span data-stage aria-live="polite">Above the table</span>
   </div>
@@ -116,6 +130,14 @@
 <style>
   #inside-pinball-study { display:grid; gap:calc(var(--font-size-base) * .7); }
   #inside-pinball-study [data-view] { display:block; width:100%; height:clamp(300px,57vw,440px); touch-action:pan-y; }
+  .pilot-sound.btn { width:40px; height:40px; flex-shrink:0; padding:0; cursor:pointer; }
+  [data-title] .pilot-sound { position:absolute; top:max(9px,env(safe-area-inset-top)); right:max(10px,env(safe-area-inset-right)); color:#aff2ff; background:#0a2445da; border-color:#64daf254; z-index:2; }
+  .pilot-sound[aria-pressed="true"] .silent,.pilot-sound[aria-pressed="false"] .waves { display:none; }
+  .pilot-sound[aria-pressed="false"] { opacity:.72; }
+  @media(max-width:370px),(max-width:710px) and (orientation:landscape){
+    #inside-pinball-study .viz-controls {gap:4px;}
+    #inside-pinball-study .btn:not(.pilot-sound) {font-size:.8125rem;padding-inline:7px;}
+  }
   .pinball-viewport { position:relative; min-height:0; height:100%; }
   .score-board { display:flex; align-items:baseline; gap:6px; font-size:.75rem; color:var(--muted-foreground); white-space:nowrap; font-variant-numeric:tabular-nums; }
   .score-board [data-ball-number] { font-size:.875rem; color:var(--foreground); margin-right:.45rem; }
@@ -141,6 +163,205 @@
 import {classifyImpact,drawImpactCue,IMPACT_SECONDS} from './impact-cue.mjs?v=5bd84cd3498e';
 import {TABLE,createTableGame,paddleGeometry,sweepBall} from './table-physics.mjs?v=15d57cf4bc13';
 (() => {
+  // Original modal synthesis. The coarse noise envelopes combine measurements
+// from several mechanical strikes. No recordings or FFTs are needed at runtime.
+function createCabinet(classify,buttons) {
+  const envelope={"flip":[[12,19,15,10,9,9,10,8,8,8,7,7],[22,22,12,9,12,9,10,6,8,8,5,5],[31,25,20,16,23,13,13,10,8,9,8,7]],"release":[[10,12,12,24,13,14,13,9,10,7,7,5],[8,27,17,16,13,10,12,7,6,6,6,6],[17,31,28,27,17,18,13,9,10,8,7,6]],"rail":[[24,16,20,22,16,19,14,13,12,15,14,18],[28,29,31,29,27,26,16,14,20,21,20,18],[18,20,11,10,7,6,5,4,5,3,5,4]],"post":[[20,15,18,23,13,15,11,10,12,10,8,10],[23,21,27,28,19,17,14,10,14,12,10,11],[31,27,16,15,11,9,7,7,8,6,6,5]],"bumper":[[24,31,16,11,10,10,12,8,12,11,9,10],[21,30,19,15,16,17,17,14,16,15,13,10],[25,30,22,22,20,16,18,14,15,13,13,14]],"target":[[11,6,14,17,24,16,15,10,10,9,9,9],[11,9,8,30,22,19,13,8,9,7,7,5],[22,13,16,31,28,23,15,13,10,9,8,7]],"pull":[[27,31,18,18,14,11,9,6,6,6,6,6],[12,19,22,14,16,12,9,11,9,8,7,9],[21,25,22,13,10,9,10,8,8,7,7,6]],"launch":[[8,15,12,7,9,10,7,8,8,7,8,7],[23,27,16,13,20,17,13,14,16,13,12,9],[31,31,18,15,18,16,16,14,15,12,12,14]],"drop":[[31,28,21,14,27,25,14,14,19,23,23,19],[22,18,20,8,14,17,13,14,11,17,16,20],[21,15,11,8,15,9,8,6,6,5,5,6]]};
+  const storageKey='pinball-pilot:sound';
+  const rate=24000, tau=2*Math.PI;
+  const buffers={}, voices=new Set(), hits=new Map();
+  let ctx,out,roll,rollGain,enabled=true,variant=0,lastSpeed=-1;
+  try { enabled=localStorage.getItem(storageKey)!=='off'; } catch {}
+  function reflect(){
+    for(const button of buttons){
+      button.setAttribute('aria-pressed',String(enabled));
+      button.title=enabled?'Mute sound':'Turn on sound';
+    }
+  }
+  // Bands of filtered noise drive the cabinet, rubber, and metallic attack.
+  // A fixed seed keeps this separate from scoring and game randomness.
+  let seed=713;
+  function noise(){
+    seed=(1664525*seed+1013904223)>>>0;
+    return seed/2147483648-1;
+  }
+  function make(name,duration,bands,modes){
+    const b=ctx.createBuffer(1,Math.round(duration*rate),rate);
+    const x=b.getChannelData(0);
+    let slow=0,mid=0,fast=0,peak=.001;
+    for(let i=0;i<x.length;i++){
+      const t=i/rate,n=noise();
+      slow+=.085*(n-slow);mid+=.34*(n-mid);fast+=.83*(n-fast);
+      let v=0;
+      if(bands){
+        const pos=12*i/x.length,idx=Math.floor(pos);
+        for(let k=0;k<3;k++){
+          const a=bands[k],w=(a[idx]+((a[idx+1]||0)-a[idx])*(pos-idx))/31;
+          v+=w*w*(k===0?slow*2.7:k===1?(mid-slow)*1.45:(fast-mid)*.76);
+        }
+      }
+      for(const [hz,amp,decay,delay=0,sweep=0] of modes){
+        const u=t-delay;
+        if(u>=0)v+=amp*Math.min(1,u*2100)*Math.exp(-u/decay)*Math.sin(tau*u*(hz+sweep*u));
+      }
+      x[i]=Math.tanh(v)*Math.min(1,i/10,(x.length-i)/95);
+      peak=Math.max(peak,Math.abs(x[i]));
+    }
+    for(let i=0;i<x.length;i++)x[i]/=peak;
+    buffers[name]=b;
+  }
+  function build(){
+    make('flip',.135,envelope.flip,[[101,1,.043],[327,.58,.022],[2210,.39,.013],[541,.43,.021,.036],[2725,.22,.009,.037]]);
+    make('release',.095,envelope.release,[[185,.65,.02],[555,.4,.024],[2180,.25,.014,.006]]);
+    make('rail',.128,envelope.rail,[[194,.82,.028],[512,.52,.034],[771,.31,.023],[140,.29,.018,.013]]);
+    make('post',.16,envelope.post,[[416,.45,.022],[763,.67,.041],[1538,.36,.027],[3047,.21,.013]]);
+    make('bumper',.16,envelope.bumper,[[146,1,.044,0,-320],[398,.58,.023],[490,.33,.026,.012],[3210,.3,.017]]);
+    make('target',.12,envelope.target,[[546,.52,.025],[830,.47,.017],[1620,.3,.018],[246,.56,.021,.024]]);
+    make('pull',.28,envelope.pull,[[405,.42,.07,0,380],[541,.38,.09,.04,315],[671,.24,.06,.1,460],[188,.6,.036,.19]]);
+    make('launch',.34,envelope.launch,[[124,1,.057,0,-153],[241,.74,.04],[468,.38,.085],[1683,.4,.048],[1715,.3,.063],[366,.4,.03,.028]]);
+    make('drop',.21,envelope.drop,[[203,.6,.04],[324,.7,.055],[458,.45,.035],[146,.32,.042,.022]]);
+    make('bell',.84,null,[[637,.73,.196],[638.8,.23,.19],[3431,.23,.075],[3980,.07,.053],[1279,.1,.083],[411,.17,.018]]);
+    make('charge',.295,null,[[330,.66,.089],[660,.28,.07],[996,.16,.047],[1650,.125,.028]]);
+    make('beam',.39,null,[[855,.55,.125,0,-983],[1712,.15,.1,0,-1966],[155,.35,.066]]);
+    // Seamless rolling bed. Blend overlapping ends of a broad, irregular rumble.
+    const length=rate*2,tail=2400,raw=new Float32Array(length+tail);
+    let low=0,body=0,edge=0,grain=0;
+    for(let i=0;i<raw.length;i++){
+      const n=noise();
+      low+=.038*(n-low);body+=.098*(n-body);edge+=.31*(n-edge);
+      grain+=.002*(n-grain);
+      raw[i]=((body-low)*3.35+(edge-body)*.39)*(.84+.12*Math.sin(tau*12*i/rate)+grain*2.5);
+    }
+    const b=ctx.createBuffer(1,length,rate),x=b.getChannelData(0);
+    for(let i=0;i<length;i++){
+      const f=Math.min(1,i/tail);
+      x[i]=raw[i]*f+(1-f)*(raw[length+i]||0);
+    }
+    buffers.roll=b;
+  }
+  function unlock(){
+    if(!enabled)return;
+    try{
+      if(!ctx){
+        const Audio=window.AudioContext||window.webkitAudioContext;
+        if(!Audio)throw Error('Audio unavailable');
+        ctx=new Audio({latencyHint:'interactive'});
+        out=ctx.createGain();out.gain.value=.78;
+        const limit=ctx.createDynamicsCompressor();
+        limit.threshold.value=-9;limit.knee.value=5;limit.ratio.value=5;
+        limit.attack.value=.002;limit.release.value=.12;
+        out.connect(limit).connect(ctx.destination);
+        build();
+      }
+      if(ctx.state!=='running')ctx.resume().catch(()=>{});
+    }catch{enabled=false;reflect();}
+  }
+  function play(name,volume,pan=0,speed=1,delay=0,rear=0){
+    if(!enabled||!ctx||!buffers[name]||voices.size>=22)return;
+    const source=ctx.createBufferSource(),level=ctx.createGain();
+    source.buffer=buffers[name];source.playbackRate.value=speed;
+    level.gain.value=volume*(1-.15*rear);
+    let node=source.connect(level);
+    if(rear>.05){
+      const filter=ctx.createBiquadFilter();
+      filter.frequency.value=7600-5650*rear;filter.Q.value=-2;
+      node=node.connect(filter);
+    }
+    if(pan&&ctx.createStereoPanner){
+      const p=ctx.createStereoPanner();p.pan.value=pan;node=node.connect(p);
+    }
+    node.connect(out);
+    const voice={source,level};
+    voices.add(voice);
+    source.onended=()=>{voices.delete(voice);source.disconnect();node.disconnect();};
+    source.start(ctx.currentTime+delay);
+  }
+  function rolling(speed){
+    if(!ctx||!enabled)return;
+    const r=Math.max(0,Math.min(1,speed/13));
+    if(!roll&&r>0){
+      roll=ctx.createBufferSource();roll.buffer=buffers.roll;roll.loop=true;
+      rollGain=ctx.createGain();rollGain.gain.value=0;
+      roll.connect(rollGain).connect(out);
+      roll.start();
+    }
+    if(!roll||Math.abs(lastSpeed-r)<.012&&r>0)return;
+    if(lastSpeed===r)return;
+    lastSpeed=r;
+    roll.playbackRate.setTargetAtTime(.47+.84*r,ctx.currentTime,.08);
+    rollGain.gain.setTargetAtTime(.122*Math.sqrt(r),ctx.currentTime,.052);
+  }
+  function stop(){
+    hits.clear();
+    if(!ctx)return;
+    const now=ctx.currentTime;
+    if(roll){
+      rollGain.gain.setTargetAtTime(0,now,.006);roll.stop(now+.035);
+      roll=null;lastSpeed=-1;
+    }
+    for(const {source,level} of voices){
+      level.gain.setTargetAtTime(0,now,.005);
+      source.stop(now+.028);
+    }
+    voices.clear();
+  }
+  function strike(e,ball,cup){
+    if(e.kind==='score'&&e.id===cup){
+      const scale=[0,2,4,7,9,12,14,16,19,24];
+      play('charge',.26,0,2**(scale[(ball.capture?.ticks||10)-1]/12));
+      return;
+    }
+    if(e.kind!=='collision')return;
+    const kind=e.obstacle;
+    const d=classify([-e.nx,-e.ny,0],e.viewYaw);
+    const p=(d?.side||0)*.86,rear=Math.max(0,-(d?.front||0));
+    const hit=Math.max(-e.beforeNormalSpeed,e.powered?e.afterNormalSpeed:0);
+    if(kind!=='saucer'&&(hit<.22||(!e.points&&e.t-(hits.get(e.id)??-1)<.023)))return;
+    hits.set(e.id,e.t);
+    const force=.32+.68*Math.sqrt(Math.min(1,hit/10));
+    const vary=[1,.973,1.018,.987,1.031][variant++%5];
+    const tap=(name,volume,pitch=1,delay=0)=>play(name,volume*force,p,vary*pitch,delay,rear);
+    if(kind==='plunger')tap('launch',.85);
+    else if(kind==='saucer'){
+      play(e.kick?'launch':'beam',.59,p,e.kick?1.18:1);
+      if(!e.kick)play('drop',.34,p,.78);
+    }else if(kind==='flipper')tap(e.powered?'bumper':'rail',e.powered?.68:.40,.88);
+    else if(kind==='wall')tap('rail',.36);
+    else if(kind==='post')tap('post',.44);
+    else if(kind==='launch-gate')tap('release',.4,1.23);
+    else if(kind==='slingshot')tap('bumper',.53,1.27);
+    else if(e.points){
+      tap(kind==='bumper'?'bumper':'target',.62);
+      const note=kind==='bumper'?1:kind==='target'?1.173:1.5;
+      play('bell',.23,p,note,.032,rear);
+      if(kind==='clown'||e.bonus){
+        play('bell',.26,p,note*1.25,.154);
+        play('bell',.26,p,note*1.5,.276);
+      }
+    }
+  }
+  function finish(bonus){
+    play('drop',.36,-.13,.92);
+    play('drop',.44,.08,.74,.135);
+    play('release',.25,.04,.64,.345);
+    if(bonus){
+      play('launch',.83,0,.83,.58);
+      play('flip',.62,0,.72,.597);
+      play('bell',.26,0,1.5,.77);
+    }
+  }
+  function toggle(){
+    enabled=!enabled;
+    if(enabled){unlock();play('post',.27);}else stop();
+    try{localStorage.setItem(storageKey,enabled?'on':'off');}catch{}
+    reflect();
+  }
+  for(const b of buttons)b.addEventListener('click',toggle);
+  reflect();
+  return {unlock,stop,play,rolling,strike,finish};
+}
+
+  const sound=createCabinet(classifyImpact,document.querySelectorAll('[data-sound]'));
   const root=document.getElementById('inside-pinball-study');
   const canvas=root.querySelector('[data-view]'),ctx=canvas.getContext('2d');
   const play=root.querySelector('[data-play]'),above=root.querySelector('[data-above]');
@@ -975,7 +1196,16 @@ import {TABLE,createTableGame,paddleGeometry,sweepBall} from './table-physics.mj
   }
   function draw(clock=time){
     time=Math.max(0,clock);drawnPoints=0;shadeStats={fills:0,maxOpacity:0};
+    const previous=game.state.t;
     const scene=sceneAt(time);
+    // Only consume events crossed during live play, including after the
+    // physics history trims. Seeking, resize and overview never replay hits.
+    if(playing&&time>=ENTRY+SHOT_HOLD&&!scene.ball.drained){
+      let i=events.length;
+      while(i>0&&events[i-1].t>previous)i--;
+      for(;i<events.length;i++)sound.strike(events[i],scene.ball,dock.id);
+      sound.rolling(scene.ball.capture?0:Math.hypot(scene.ball.vx,scene.ball.vy));
+    }
     const showTitle=time===0&&!playing&&!scene.ball.drained;
     if(titleScreen.hidden===showTitle)titleScreen.hidden=!showTitle;
     if(!scene.ball.drained&&finished){finished=false;resultScreen.hidden=true;}
@@ -1005,7 +1235,7 @@ import {TABLE,createTableGame,paddleGeometry,sweepBall} from './table-physics.mj
     seatAndConsole(scene);drawShell(scene,paddles);drawCockpit(scene);drawDirectionalImpact(scene);drawOverviewMarker(scene);
     updateScore(scene);
     const next=overviewAnimating?(overviewTarget?'Rising above the table · Paused':'Returning to your seat · Paused'):overview>0?'Paused · YOU and your viewing direction':time<.02?'Hit the clown, catch the UFO and light six targets':time<CROSSING-.5?'Approaching the ball wall':time<CROSSING+.4?'Passing through the ball wall':time<SEATED?'Settling into the seat':time<ENTRY?'Moving up to the wide window':time<ENTRY+SHOT_HOLD?'Watch the plunger':scene.ball.capture?'UFO captured the ball · Charging kickout':scene.ball.phase==='shooter-lane'?'Launching up the right side':scene.ball.phase==='top-arc'?'Rounding the top of the table':scene.ball.drained?'Ball complete':scene.ball.completedBanks?'Bank complete · Try another!':'Clown 1,000 · UFO 2,000 · Light all six';
-    if(scene.ball.drained&&!finished){if(playing)pause();showResult(scene.ball);save();}
+    if(scene.ball.drained&&!finished){const live=playing;if(live)pause();showResult(scene.ball);if(live)sound.finish(completed.length===2&&match?.won);save();}
     root.querySelectorAll('[data-paddle]').forEach(b=>b.disabled=scene.ball.drained||overview>0||overviewAnimating);
     if(next!==phase){phase=next;stage.textContent=next;}
     if(time>=Number(seek.max))seek.max=String(60*(1+Math.floor(time/60)));
@@ -1021,7 +1251,7 @@ import {TABLE,createTableGame,paddleGeometry,sweepBall} from './table-physics.mj
   }
   function resize(){const rect=canvas.getBoundingClientRect();width=Math.max(240,rect.width);height=Math.max(140,rect.height);dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);palette();draw();}
   function label(){play.textContent=playing?'Pause':overviewAnimating?(overviewTarget?'Continue':'Pause'):overview>0?'Continue':game.state.drained?'New ball':time===0?'Enter the ball':'Continue';above.textContent=time>=ENTRY?'Overview':'Above table';}
-  function pause(){playing=false;releaseControls();cancelAnimationFrame(raf);last=0;label();}
+  function pause(){sound.stop();playing=false;releaseControls();cancelAnimationFrame(raf);last=0;label();}
   function clearOverview(){cancelAnimationFrame(raf);overview=0;overviewTarget=0;overviewAnimating=false;last=0;}
   function startPlaying(){titleScreen.hidden=true;root.inert=false;playing=true;last=0;label();raf=requestAnimationFrame(animate);}
   function moveOverview(target){
@@ -1039,9 +1269,13 @@ import {TABLE,createTableGame,paddleGeometry,sweepBall} from './table-physics.mj
   function save(){window.openai?.setWidgetState?.({modelContent:{concept:'inside-pinball-manual-v1',view:root.dataset.phase},privateContent:{concept:'inside-pinball-manual-v1',time,inputs:game.inputs,completed,match}})?.catch(()=>{});}
   function animate(now){
     if(!playing)return;const dt=last?Math.min((now-last)/1000,.08):0;last=now;
+    if(time<ENTRY+SHOT_HOLD-.30&&time+dt>=ENTRY+SHOT_HOLD-.30)sound.play('pull',.43);
     draw(time+dt);if(playing)raf=requestAnimationFrame(animate);
   }
-  enter.addEventListener('click',()=>{play.click();play.focus({preventScroll:true});});
+  for(const button of [enter,nextButton,play,root.querySelector('[data-newball]')]){
+    button.addEventListener('click',sound.unlock);
+  }
+  enter.addEventListener('click',()=>{sound.play('flip',.34,0,.78);sound.play('bell',.17,0,1,.065);sound.play('bell',.14,0,1.173,.212);play.click();play.focus({preventScroll:true});});
   nextButton.addEventListener('click',continueGame);
   play.addEventListener('click',()=>{
     if(finished){continueGame();return;}
@@ -1055,7 +1289,7 @@ import {TABLE,createTableGame,paddleGeometry,sweepBall} from './table-physics.mj
   above.addEventListener('click',()=>{if(time>=ENTRY){if(!overviewAnimating&&overview===1)return;moveOverview(1);return;}pause();clearOverview();game.reset();draw(0);label();save();});
   seek.addEventListener('input',()=>{pause();clearOverview();draw(Number(seek.value));label();});
   seek.addEventListener('change',save);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing)pause();if(overviewAnimating){pause();overview=1;overviewTarget=1;overviewAnimating=false;draw();label();save();}}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing)pause();else sound.stop();if(overviewAnimating){pause();overview=1;overviewTarget=1;overviewAnimating=false;draw();label();save();}}});
   function restoreGame(state){
     completed=Array.isArray(state.completed)&&state.completed.length<=3&&state.completed.every(n=>Number.isSafeInteger(n)&&n>=0)?state.completed.slice():[];
     match=state.match??null;
@@ -1071,7 +1305,12 @@ import {TABLE,createTableGame,paddleGeometry,sweepBall} from './table-physics.mj
   new ResizeObserver(resize).observe(canvas);
   new MutationObserver(()=>{palette();draw();}).observe(document.documentElement,{attributes:true,attributeFilter:['class','style','data-theme']});
   const controls=root.querySelectorAll('[data-paddle]');
-  function setControl(side,held){if(time<ENTRY||game.state.drained||overview>0||overviewAnimating)return false;game.control(side,held,Math.max(0,time-ENTRY-SHOT_HOLD)*RIDE_RATE);controls.forEach(b=>{if(Number(b.dataset.paddle)===side)b.setAttribute('aria-pressed',String(held));});return true;}
+  function setControl(side,held){if(time<ENTRY||game.state.drained||overview>0||overviewAnimating)return false;const changed=game.control(side,held,Math.max(0,time-ENTRY-SHOT_HOLD)*RIDE_RATE);
+    if(changed&&playing){
+      if(held)sound.unlock();
+      sound.play(held?'flip':'release',held?.58:.27,side*.61,side<0?.97:1.03);
+    }
+    controls.forEach(b=>{if(Number(b.dataset.paddle)===side)b.setAttribute('aria-pressed',String(held));});return true;}
   function releaseControls(){if(typeof game==='undefined')return;for(const side of [-1,1])game.control(side,false);root.querySelectorAll('[data-paddle]').forEach(b=>b.setAttribute('aria-pressed','false'));}
   function newBall(){
     completed=[];match=null;finished=false;resultScreen.hidden=true;root.inert=false;
