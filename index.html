@@ -43,10 +43,10 @@
       </svg>
     </button>
   <div class="launch-panel">
-    <img class="pilot" alt="A racing pilot giving a thumbs-up from inside a silver pinball" src="./driver.svg">
+    
     <div class="launch-menu">
-      <h1 id="pilot-title"><span>PINBALL</span><b>PILOT</b></h1>
-      <p class="tagline">Be the ball</p>
+      <div class="masthead"><img class="pilot" alt="A racing pilot giving a thumbs-up from inside a silver pinball" src="./driver.svg"><div><h1 id="pilot-title"><span>PINBALL</span><b>PILOT</b></h1>
+      <p class="tagline">Be the ball</p></div></div>
       <button class="launch" data-enter>Enter the ball</button>
       <div class="pilot-links">
       <button class="install" data-guide aria-haspopup="dialog">How to play</button>
@@ -54,11 +54,19 @@
       </div>
       <p data-help hidden role="status"></p>
     </div>
+    <section class="board" aria-label="Online leaderboard">
+  <div class="board-head"><strong data-table-name></strong><select data-table-choice hidden aria-label="Choose table"></select>
+    <span>WORLD TOP 5</span></div>
+  <ol data-top></ol>
+  <div class="standing"><span data-best></span><span data-rank></span></div>
+  <div class="board-foot"><button data-pilot>Join board</button><button data-refresh title="Refresh rankings" aria-label="Refresh rankings">Checking…</button></div>
+</section>
+
   </div>
 </section>
 <dialog id="pilot-guide" aria-labelledby="guide-heading">
   <header>
-    <div><small>PINBALL PILOT <span>v0.1.0</span></small>
+    <div><small>PINBALL PILOT <span>v0.1.1</span></small>
       <h2 id="guide-heading">How to play</h2></div>
     <button type="button" aria-label="Close guide" data-guide-close>×</button>
   </header>
@@ -72,6 +80,7 @@
   <p><strong>Time your flip.</strong> As the paddles approach, tap the matching color to avoid the drain. Release to reset. Start at the middle line, then flip earlier or later to aim.</p>
   <p><strong>Chase the bonuses.</strong> Hit the clown for 1,000. Catch the UFO or light all six side targets for 2,000.</p>
   <p><strong>Lost your bearings?</strong> Tap Overview to pause above the table, then Continue to return.</p>
+  <p><strong>High scores.</strong> Join the board from Home with three letters. Pausing is fine. Dragging the replay slider makes the whole game practice.</p>
   <footer><span>Tap <b>?</b> to reopen this guide.</span><button type="button" class="launch" data-guide-action autofocus>Enter the ball</button></footer>
 </dialog>
 <style>
@@ -121,7 +130,9 @@
       <div class="scores" data-scores></div>
       <div class="total">Total <strong data-total></strong></div>
       <p data-match hidden></p>
+      <p data-record hidden></p>
       <button class="launch" data-next></button>
+      <button class="install" data-home hidden>Home · High scores</button>
     </div>
   </div>
 </section>
@@ -175,6 +186,86 @@
   }
 </style>
 
+<dialog id="pilot-profile" aria-labelledby="profile-heading">
+ <header><h2 id="profile-heading">My scores</h2><button aria-label="Close scores" data-dismiss>×</button></header>
+ <div data-member hidden>
+   <details><summary>My recovery code</summary>
+   <p>Keep this private. Enter it on another phone to use the same initials and online bests. Recovery works after your first score syncs.</p>
+   <input aria-label="Private recovery code" readonly data-code><button data-copy>Copy code</button></details>
+ </div>
+ <div data-guest>
+   <p>Join to share your best completed game on each table. Everyone can see your three letters and score. You can also keep playing privately.</p>
+   <form data-enroll><input data-initials placeholder="ABC" aria-label="Three letters" maxlength="3" autocapitalize="characters" autocomplete="off" required pattern="[a-zA-Z]{3}"><button>Join board</button></form>
+   <details><summary>Restore a pilot</summary>
+    <form data-recover><input data-secret type="password" autocomplete="off" placeholder="Recovery code" aria-label="Recovery code" required><button>Restore</button></form>
+   </details>
+ </div>
+ <p role="status" data-notice></p>
+ <h3 data-history-title></h3><ol data-history></ol>
+ <p>Scores here stay on this device. Moving the replay slider makes that game practice only.</p>
+</dialog>
+<style>
+ [data-title] .launch-panel { display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(14px,4vw,70px);max-width:1000px; }
+ [data-title] .launch-menu {width:100%;gap:clamp(9px,1.8dvh,22px)}
+ .masthead {display:flex;align-items:center;justify-content:center;width:100%;gap:3%}
+ [data-title] .pilot {width:47%}
+ [data-title] h1 {font-size:min(4.7vw,9.4dvh,52px)}
+ [data-title] .tagline {font-size:clamp(11px,1.38vw,16px);margin:1em 0 0;letter-spacing:.2em}
+ .board {width:100%;min-width:0;background:linear-gradient(#112948,#061126);border:1px solid #5285a3;border-radius:18px;box-shadow:inset 0 1px #79ceff55,0 12px 35px #03091b88;padding:clamp(10px,2vmin,20px) clamp(12px,2vw,23px) 2px;text-align:left}
+ .board-head,.standing,.board-foot,#pilot-profile header,#pilot-profile form,[data-history] div {display:flex;align-items:center;justify-content:space-between;gap:6px}
+ .board-head strong {font-size:clamp(14px,2.2vw,22px);line-height:1.15}
+ .board-head span {color:#7cdef4;font:bold clamp(10px,1.4vw,13px) system-ui;letter-spacing:.06em;white-space:nowrap}
+ .board select {max-width:60%;background:#0d1f38;color:white;border:0;font:bold 15px system-ui}
+ [data-top],[data-history] {list-style:none;padding:0}
+ [data-top] {padding:6px 0;margin:10px 0;background:radial-gradient(circle,#ffae3117 1px,transparent 1.3px) 0 0 / 4px 4px,#080c16;border-radius:9px;box-shadow:inset 0 2px 9px #000;outline:1px solid #5f768c66}
+ [data-top] li {display:grid;grid-template-columns:13% 24% auto;align-items:center;padding:0 6%;color:#ffbd58;text-shadow:0 0 8px #ff730077;font:700 clamp(16px,3.25vmin,26px)/1.54 'Courier New',monospace}
+ [data-top] li b {letter-spacing:.15em}
+ [data-top] li span:last-child {text-align:right}
+ [data-top] li span:first-child {font-size:.73em;opacity:.8}
+ [data-top] li.empty {color:#816548;text-shadow:none}
+ [data-top] li.mine {background:#0b453e;color:#9affdf;text-shadow:none}
+ .standing {font-size:clamp(13px,1.75vw,17px);font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+ [data-rank] {color:#a1f7de}
+ .board button,#pilot-profile button {cursor:pointer;color:#94eaff;background:transparent;border:0;padding:0;min-height:42px;font:700 15px system-ui}
+ .board [data-refresh] {font:500 12px system-ui;color:#b6d9f2}
+ .board [data-refresh]::after {content:' ↻';font-size:16px}
+ #pilot-profile {background:#0b2040;color:white;border:1px solid #598cad;width:min(94vw,440px);padding:18px 20px;border-radius:18px;max-height:90dvh;overscroll-behavior:contain;font:15px/1.4 system-ui}
+ #pilot-profile::backdrop {background:#01091dd9}
+ #pilot-profile h2,#pilot-profile h3 {margin:0;color:#ffbf58}
+ #pilot-profile h3{font-size:16px;margin-top:20px}
+ #pilot-profile [data-dismiss] {font-size:30px;width:44px}
+ #pilot-profile p {color:#cbe6ff;font-size:14px}
+ #pilot-profile summary {cursor:pointer;color:#9be9ff;padding:12px 0}
+ #pilot-profile form {justify-content:start;gap:16px}
+ #pilot-profile input {width:100%;min-width:0;font:16px monospace;background:#06142c;color:white;border:1px solid #7095b2;padding:11px;border-radius:8px}
+ #pilot-profile [data-initials] {width:88px;text-transform:uppercase;letter-spacing:.33em;text-align:center;font-weight:700}
+ #pilot-profile form button {background:#ffbd53;color:#101a31;border-radius:22px;padding:0 18px;white-space:nowrap}
+ [data-history] li {padding:7px 0;border-top:1px solid #36506d}
+ [data-history] small {color:#adcae6}
+ [data-result] [data-record] {color:#88f6d1!important;font-weight:bold!important}
+ [data-result] .launch-menu {gap:clamp(6px,1.55dvh,15px)}
+ @media(max-aspect-ratio:1/1){
+  [data-title] .launch-panel {grid-template-columns:100%;max-width:430px;gap:2dvh}
+  [data-title] h1 {font-size:min(8.75vw,6.2dvh,46px)}
+  [data-title] .pilot {width:min(46%,23dvh)}
+  [data-title] {padding-top:max(54px,env(safe-area-inset-top))}
+  [data-top] li {font-size:clamp(17px,4.95vw,25px)}
+  [data-result] .pilot {width:min(40vw,23dvh)}
+ }
+ @media(orientation:landscape) and (max-height:540px){
+  [data-title] .launch-panel {padding-top:36px;max-width:min(100%,218dvh)}
+  [data-title] .pilot {width:min(45%,38dvh)}
+  .board {padding:8px 13px 0}
+  [data-top] {margin:6px 0;padding:4px 0}
+  [data-top] li {font-size:clamp(16px,4.6dvh,22px);line-height:1.44}
+  .board button {min-height:36px}
+  [data-result] .launch-menu {gap:5px;width:min(49vw,365px)}
+  [data-result] .pilot {width:35vw}
+  [data-result] .install {min-height:36px}
+ }
+</style>
+
+
 <div id="inside-pinball-study">
   <div class="viz-controls">
     <button type="button" class="btn btn-primary" data-play>Enter the ball</button>
@@ -192,7 +283,7 @@
     <span data-stage aria-live="polite">Above the table</span>
   </div>
   <div class="pinball-viewport"><canvas data-view role="img" aria-label="A first-person view from inside a pinball. Hit the raised pop bumpers, side targets, clown and UFO to score points.">Pinball perspective study.</canvas><div class="score-alert" data-award hidden></div><button type="button" class="paddle-control paddle-left" data-paddle="1" aria-label="Left · Hold both purple paddles" aria-pressed="false">LEFT</button><button type="button" class="paddle-control paddle-right" data-paddle="-1" aria-label="Right · Hold orange paddle" aria-pressed="false">RIGHT</button></div>
-  <label class="form-label" data-timeline-label><span>Replay<span class="key-hint"> · A left (both purple) · D right (orange)</span></span>
+  <label class="form-label" data-timeline-label><span>Replay · drag for practice<span class="key-hint"> · A left (both purple) · D right (orange)</span></span>
     <input class="form-range" data-seek type="range" min="0" max="300" step="0.01" value="0" aria-label="Scrub the shell entry, cockpit, right-side launch and ride">
   </label>
 </div>
@@ -473,7 +564,149 @@ function createCabinet(classify,buttons) {
     a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]
   ];
   function rotate(a,q){const t=cross(q,a).map(v=>v*2),c=cross(q,t);return a.map((v,i)=>v+q[3]*t[i]+c[i]);}
-  const bumpers=[[-1.55,8.5,.8],[1.55,8.8,.8],[.49,20.3,.8],[-2.05,14.1,.74],[2.05,14.8,.74]];
+  // A board is scoped to one ruleset. A new layout gets a new, permanent id.
+const pilotTables=[{
+  id:'close-encounters-v1',title:'Close Encounters',
+  bumpers:[[-1.55,8.5,.8],[1.55,8.8,.8],[.49,20.3,.8],[-2.05,14.1,.74],[2.05,14.8,.74]],
+  tones:['accent','cyan','gold','rightFlipper','leftFlipper'],
+  targets:[10.2,11.35,12.5],clownY:17.8,planet:[.45,13.4,-.43],
+  dock:{x:-2.45,y:18.85,r:.61,jackpot:2000,kickX:5.5,kickY:-9.5},
+  points:{wall:10,post:30,slingshot:50,bumper:100,target:250,clown:1000}
+}];
+const layout=pilotTables.find(t=>t.id===new URL(location.href).searchParams.get('table'))||pilotTables[0];
+function pilotBoard(){
+  const endpoint='https://script.google.com/macros/s/AKfycbz0IXw3uqrjfzrkJLgQLr7lp-PhuSCuxX30FfAArsfc_CnrA-eoIxkCZV1C192wu6HCAQ/exec';
+  const find=id=>document.querySelector('[data-'+id+']');
+  const panel=document.querySelector('#pilot-profile');
+  const table=layout.id, prefix='pinball-pilot:board-v1:',slot=prefix+table;
+  const choice=find('table-choice');
+  find('table-name').textContent=layout.title;
+  if(pilotTables.length>1){
+    find('table-name').hidden=true;choice.hidden=false;
+    for(const t of pilotTables)choice.add(new Option(t.title,t.id,false,t.id===table));
+    choice.onchange=()=>{const url=new URL(location.href);url.searchParams.set('table',choice.value);location.assign(url);};
+  }
+  let temporary=false;
+  function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
+  function store(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{temporary=true;return false;}}
+  let pilot=read(prefix+'pilot',null);
+  let games=read(slot+':games',[]),board=read(slot+':snapshot',{top:[],best:0,rank:0});
+  let busy=false,again=false,status='Checking…',lastCheck=0;
+  const best=()=>Math.max(games[0]?.total||0,board.best);
+  const pending=()=>!!pilot&&(games[0]?.total||0)>board.best;
+  function paint(){
+    const rows=find('top');rows.replaceChildren();
+    for(let i=0;i<5;i++){
+      const row=document.createElement('li'),item=board.top[i];
+      row.className=!item?'empty':board.rank===i+1?'mine':'';
+      for(const [tag,text] of [['span',i+1],['b',item?.name||'---'],['span',item?format(item.total):'—']]){
+        const el=document.createElement(tag);el.textContent=text;row.append(el);
+      }
+      rows.append(row);
+    }
+    find('best').textContent='My best  '+(best()?format(best()):'—');
+    find('rank').textContent=pending()?'Pending':board.rank?'Rank #'+board.rank:'Unranked';
+    find('pilot').textContent=pilot?pilot.name+' · My scores':games.length?'My scores · Join':'Join board';
+    find('refresh').textContent=temporary?'Unsaved':status;
+    if(panel.open)showProfile();
+  }
+  function showProfile(){
+    document.querySelector('#profile-heading').textContent=pilot?pilot.name+' · My scores':'My scores';
+    find('guest').hidden=!!pilot;find('member').hidden=!pilot;
+    find('code').value=pilot?.key.match(/.{4}/g).join('-')||'';
+    find('history-title').textContent=layout.title+' · My top 10';
+    const list=find('history');list.replaceChildren();
+    if(!games.length)list.textContent='Finish a game to set your first score.';
+    for(const game of games){
+      const li=document.createElement('li'),head=document.createElement('div'),points=document.createElement('strong'),detail=document.createElement('small');
+      head.textContent=new Date(game.at).toLocaleDateString();
+      points.textContent=format(game.total);head.append(points);
+      detail.textContent=game.balls.map((x,i)=>(i===3?'Extra ':'')+format(x)).join(' + ');
+      li.append(head,detail);list.append(li);
+    }
+  }
+  async function request(body){
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+    try{
+      const response=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+        body:JSON.stringify({table,...body}),signal:controller.signal});
+      const result=await response.json();
+      if(!response.ok||result.table!==table||!Array.isArray(result.top)||!Number.isSafeInteger(result.best))throw Error();
+      return result;
+    }finally{clearTimeout(timeout);}
+  }
+  async function sync(){
+    if(busy){again=true;return;}
+    if(!navigator.onLine){status='Offline';paint();return;}
+    busy=true;lastCheck=Date.now();
+    const who=pilot,game=pending()?games[0]:null;
+    status=game?'Sending…':'Checking…';paint();
+    try{
+      const result=await request(game?{action:'submit',...who,balls:game.balls,draw:game.draw,practice:false}:{action:'board',key:who?.key});
+      if(who!==pilot){again=true;return;}
+      board=result;store(slot+':snapshot',board);status=board.top.length?'Online':'No scores yet';
+    }catch{status=navigator.onLine?'Retry':'Offline';}
+    finally{busy=false;paint();if(again){again=false;sync();}}
+  }
+  function profile(){
+    find('notice').textContent='';showProfile();panel.showModal();panel.scrollTop=0;
+    if(Date.now()-lastCheck>30000)sync();
+  }
+  find('pilot').onclick=profile;
+  find('dismiss').onclick=()=>panel.close();
+  panel.onclose=()=>{find('secret').value='';find('code').value='';panel.querySelectorAll('details').forEach(d=>d.open=false);};
+  find('refresh').onclick=sync;
+  find('home').onclick=()=>location.reload();
+  find('copy').onclick=async()=>{
+    try{await navigator.clipboard.writeText(find('code').value);find('notice').textContent='Copied. Store your code privately.';}
+    catch{find('code').select();find('notice').textContent='Select and copy your code.';}
+  };
+  function activate(who){
+    if(!store(prefix+'pilot',who)){find('notice').textContent='Allow storage to save your pilot on this device.';return;}
+    pilot=who;find('notice').textContent='Joined as '+pilot.name+'. Your best scores sync automatically.';
+    showProfile();sync();
+  }
+  find('enroll').onsubmit=e=>{
+    e.preventDefault();
+    if(pilot||find('recover').querySelector('button').disabled)return;
+    const name=find('initials').value.toUpperCase();
+    if(!/^[A-Z]{3}$/.test(name))return;
+    const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+    activate({name,key});
+  };
+  find('recover').onsubmit=async e=>{
+    e.preventDefault();
+    const key=find('secret').value.toLowerCase().replace(/[-\s]/g,''),notice=find('notice'),button=find('recover').querySelector('button');
+    if(pilot||button.disabled)return;
+    if(!/^[a-f0-9]{32}$/.test(key)){notice.textContent='Check your recovery code.';return;}
+    button.disabled=true;notice.textContent='Looking up your pilot…';
+    try{
+      const result=await request({action:'board',key});
+      if(!panel.open||pilot||key!==find('secret').value.toLowerCase().replace(/[-\s]/g,''))return;
+      if(!result.name){notice.textContent='Code not found. Sync a score on your first phone first.';return;}
+      if(games.length&&!confirm('Share your best saved games on this device as '+result.name+'?'))return;
+      find('secret').value='';activate({name:result.name,key});
+    }catch{notice.textContent='Could not restore. Check your connection and try again.';}
+    finally{button.disabled=false;}
+  };
+  window.addEventListener('online',sync);
+  window.addEventListener('offline',()=>{status='Offline';paint();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(pending()||(!titleScreen.hidden&&Date.now()-lastCheck>30000)))sync();});
+  sync();
+  return {panel,finish(balls,draw,practice){
+    const total=balls.reduce((v,x)=>v+x,0),record=find('record');
+    record.hidden=false;find('home').hidden=false;
+    if(practice){record.textContent='Practice · Score not saved';return;}
+    const improved=total>best();
+    games=[...games,{total,balls,draw,at:Date.now()}].sort((a,b)=>b.total-a.total).slice(0,10);
+    store(slot+':games',games);
+    record.textContent=(improved?'New personal best!':'My best · '+format(best()))+(temporary?' · Unsaved':'');
+    if(improved)sound.play('bell',.2,0,1.5,.85);
+    paint();if(pilot)sync();
+  }};
+}
+
+  const {bumpers}=layout;
   let time=0,playing=false,last=0,raf=0,width=736,height=420,dpr=1,colors={};
   let overview=0,overviewTarget=0,overviewAnimating=false;
   let overviewMarker=null;
@@ -577,27 +810,27 @@ function createCabinet(classify,buttons) {
     wall([side*2.46,2.78],[side*3.35,4.65],.23);
     wall([side*3.35,4.65],[side*2.6,5.7],.23);
     const tri=[[side*3.55,4.25,.26],[side*3.5,7,.26],[side*1.9,4.1,.26]];
-    tri.forEach((p,i)=>{solidSegment(p,tri[(i+1)%tri.length],'slingshot');Object.assign(colliders.at(-1),{points:50,label:'Slingshot'});});
+    tri.forEach((p,i)=>{solidSegment(p,tri[(i+1)%tri.length],'slingshot');Object.assign(colliders.at(-1),{points:layout.points.slingshot,label:'Slingshot'});});
     const triSides=tri.map((a,i)=>{const b=tri[(i+1)%tri.length];return line(chain([[a[0],a[1],.035],[b[0],b[1],.035],b,a],true),'green',.8,true,wash('green',.15+i*.025));});
     object([side*3.0,5.1,.2],[...triSides,line(chain(tri,true),'green',1.5,true,wash('green',.10)),line(chain(tri.map(p=>[p[0]*.95,p[1]+.05,p[2]+.015]),true),'green',.8)]);
-    for(const [index,y] of [10.2,11.35,12.5].entries()){
+    for(const [index,y] of layout.targets.entries()){
       // A standing square target faces into the playfield, not a tiny
       // horizontal strip that is easy to miss from an oblique approach.
       const x=side*3.63,tone=side<0?'gold':'cyan',targetIndex=(side<0?0:3)+index;
       solidSegment([x,y-.34],[x,y+.34],'target',tone);
-      const c=colliders.at(-1);Object.assign(c,{points:250,label:'Side target '+(targetIndex+1),targetIndex});
+      const c=colliders.at(-1);Object.assign(c,{points:layout.points.target,label:'Side target '+(targetIndex+1),targetIndex});
       const face=[[x,y-.34,.035],[x,y+.34,.035],[x,y+.34,.75],[x,y-.34,.75]];
       const insert=[[x,y-.24,.14],[x,y+.24,.14],[x,y+.24,.64],[x,y-.24,.64]];
-      object([x,y,.39],[line(chain(face,true),tone,2,true,wash(tone,.52)),line(chain(insert,true),'chrome',1.2,true,wash(tone,.20)),line(chain([[x,y-.27,.08],[x,y+.27,.08]]),'rubber',2)],{scoreKind:'target',colliderId:c.id,targetIndex,points:250,label:c.label,cap:[x,y,.83]});
+      object([x,y,.39],[line(chain(face,true),tone,2,true,wash(tone,.52)),line(chain(insert,true),'chrome',1.2,true,wash(tone,.20)),line(chain([[x,y-.27,.08],[x,y+.27,.08]]),'rubber',2)],{scoreKind:'target',colliderId:c.id,targetIndex,points:layout.points.target,label:c.label,cap:[x,y,.83]});
     }
     cylinder(side*3.4,4.0,.13,.4);cylinder(side*2.65,5.72,.13,.4);
   }
-  bumpers.forEach(([x,y,r],index)=>cylinder(x,y,r,.75,['accent','cyan','gold','rightFlipper','leftFlipper'][index],{kind:'bumper',index,boost:2,points:100,label:'Pop bumper'}));
+  bumpers.forEach(([x,y,r],index)=>cylinder(x,y,r,.75,layout.tones[index],{kind:'bumper',index,boost:2,points:layout.points.bumper,label:'Pop bumper'}));
   // A literal clown stand-up, with a physical base-width collision and a
   // painted vertical face. All of its scoring comes from contacting that base.
-  const clownY=17.8,clownHalf=.70;
+  const clownY=layout.clownY,clownHalf=.70;
   solidSegment([-clownHalf,clownY],[clownHalf,clownY],'clown','clownRed');
-  const clownCollider=colliders.at(-1);Object.assign(clownCollider,{points:1000,label:'Space clown'});
+  const clownCollider=colliders.at(-1);Object.assign(clownCollider,{points:layout.points.clown,label:'Space clown'});
   const clownPaths=[];
   function clownShape(points,tone,alpha=.65,weight=1.2){clownPaths.push(line(chain(points.map(([x,z])=>[x,clownY,z]),true),tone,weight,true,wash(tone,alpha)));}
   function clownOval(x,z,rx,rz,tone,alpha=.7){clownShape(Array.from({length:33},(_,i)=>[x+rx*Math.cos(i*TAU/32),z+rz*Math.sin(i*TAU/32)]),tone,alpha);}
@@ -614,10 +847,10 @@ function createCabinet(classify,buttons) {
   clownOval(-.045,.89,.044,.030,'clownCream',.62);
   clownOval(0,.54,.28,.15,'clownRed',.75);clownOval(0,.58,.19,.066,'clownCream',.9);
   clownShape([[-.34,.30],[-.08,.43],[0,.34],[.08,.43],[.34,.30],[.34,.10],[0,.23],[-.34,.10]],'artTeal',.64);
-  object([0,clownY,.88],clownPaths,{scoreKind:'clown',colliderId:clownCollider.id,points:1000,label:'CLOWN',cap:[0,clownY,1.88]});
+  object([0,clownY,.88],clownPaths,{scoreKind:'clown',colliderId:clownCollider.id,points:layout.points.clown,label:'CLOWN',cap:[0,clownY,1.88]});
   // The hovering saucer leaves a straight path into its illuminated cup.
   const dock={id:colliders.length,type:'circle',kind:'saucer',tone:'green',label:'UFO bonus',
-    x:-2.45,y:18.85,r:.61,jackpot:2000,kickX:5.5,kickY:-9.5};
+    ...layout.dock};
   colliders.push(dock);
   {
     const {x,y,r}=dock,paths=[];
@@ -685,7 +918,7 @@ function createCabinet(classify,buttons) {
     artStroke([[side*3.57,6.2],[side*3.57,18.95],[side*2.75,20.8]],'artAmber',1.4);
   }
   // A Saturn-like planet, with rings painted behind and in front of its disc.
-  const planetX=.45,planetY=13.4,tilt=-.43;
+  const [planetX,planetY,tilt]=layout.planet;
   artStroke(ellipseArt(planetX,planetY,3.05,.83,tilt,64,Math.PI,TAU),'artAmber',2);
   artStroke(ellipseArt(planetX,planetY,2.72,.64,tilt,64,Math.PI,TAU),'artNavy',1.1);
   artPoly(ellipseArt(planetX,planetY,1.40,1.40,0,64),'artTeal',.36,1.9);
@@ -736,8 +969,8 @@ function createCabinet(classify,buttons) {
   // Score rails after the one-way launch gate has its own collision type.
   // Posts stay unlabelled on the field. The hit message shows their value.
   for(const c of colliders){
-    if(c.kind==='wall')Object.assign(c,{points:10,label:'Wall'});
-    if(c.kind==='post')Object.assign(c,{points:30,label:'Small post'});
+    if(c.kind==='wall')Object.assign(c,{points:layout.points.wall,label:'Wall'});
+    if(c.kind==='post')Object.assign(c,{points:layout.points.post,label:'Small post'});
   }
   const flipperGeometry=paddleGeometry;
   const game=createTableGame(colliders,{rate:RIDE_RATE,recordTrace:false}),events=game.events,trace=game.trace;
@@ -1209,7 +1442,8 @@ function createCabinet(classify,buttons) {
   const nextButton=resultScreen.querySelector('[data-next]'),enter=titleScreen.querySelector('[data-enter]');
   const ballLabel=root.querySelector('[data-ball-number]');
   const format=value=>value.toLocaleString('en-US');
-  let completed=[],match=null,finished=false;
+  const board=pilotBoard();
+  let completed=[],match=null,finished=false,practice=false;
   const totalBefore=()=>completed.reduce((a,b)=>a+b,0);
   function drawMatch(total){
     // Uniform 00,10,...90. Reject the six values that would bias a byte modulo 10.
@@ -1242,12 +1476,14 @@ function createCabinet(classify,buttons) {
       detail.textContent='Score ends in '+pair(match.target)+' · Draw '+pair(match.draw)+(bonus?' · Match!':' · No match');
     }
     nextButton.textContent=bonus?'Launch extra ball':over?'Play again':'Launch ball '+(number+1);
+    resultScreen.querySelector('[data-home]').hidden=resultScreen.querySelector('[data-record]').hidden=true;
+    if(over)board.finish(tally,match.draw,practice);
     resultScreen.hidden=false;root.inert=true;nextButton.focus({preventScroll:true});
   }
   function continueGame(){
     if(!finished)return;
     if(completed.length===3||(completed.length===2&&!match.won)){
-      completed=[];match=null;
+      completed=[];match=null;practice=false;
     }else completed.push(game.state.score);
     launchBall();
   }
@@ -1258,7 +1494,7 @@ function createCabinet(classify,buttons) {
   function updateScore(scene){
     const scored=scene.ball;
     const scoreText=format(totalBefore()+scored.score);
-    const current=completed.length===3?'Extra ball':'Ball '+(completed.length+1)+'/3';
+    const current=(practice?'Practice · ':'')+(completed.length===3?'Extra ball':'Ball '+(completed.length+1)+'/3');
     if(ballLabel.textContent!==current)ballLabel.textContent=current;
     if(scoreLabel.textContent!==scoreText)scoreLabel.textContent=scoreText;
     const bankText=[0,1,2,3,4,5].map(i=>(scored.targetMask&(1<<i))?'●':'○').join('');
@@ -1404,10 +1640,11 @@ function createCabinet(classify,buttons) {
     startPlaying();
   });
   above.addEventListener('click',()=>{if(time>=ENTRY){if(!overviewAnimating&&overview===1)return;moveOverview(1);return;}pause();clearOverview();game.reset();draw(0);label();save();});
-  seek.addEventListener('input',()=>{pause();clearOverview();draw(Number(seek.value));label();});
+  seek.addEventListener('input',()=>{practice=true;pause();clearOverview();draw(Number(seek.value));label();});
   seek.addEventListener('change',save);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(playing)pause();else sound.stop();if(overviewAnimating){pause();overview=1;overviewTarget=1;overviewAnimating=false;draw();label();save();}}});
   function restoreGame(state){
+    practice=true;
     completed=Array.isArray(state.completed)&&state.completed.length<=3&&state.completed.every(n=>Number.isSafeInteger(n)&&n>=0)?state.completed.slice():[];
     match=state.match??null;
     finished=false;resultScreen.hidden=true;
@@ -1430,7 +1667,7 @@ function createCabinet(classify,buttons) {
     controls.forEach(b=>{if(Number(b.dataset.paddle)===side)b.setAttribute('aria-pressed',String(held));});return true;}
   function releaseControls(){if(typeof game==='undefined')return;for(const side of [-1,1])game.control(side,false);root.querySelectorAll('[data-paddle]').forEach(b=>b.setAttribute('aria-pressed','false'));}
   function newBall(){
-    completed=[];match=null;finished=false;resultScreen.hidden=true;root.inert=false;
+    completed=[];match=null;practice=false;finished=false;resultScreen.hidden=true;root.inert=false;
     pause();clearOverview();game.reset();draw(ENTRY);label();
   }
   root.querySelector('[data-newball]').addEventListener('click',()=>{
@@ -1443,15 +1680,15 @@ function createCabinet(classify,buttons) {
   for(const button of controls){button.addEventListener('pointerdown',event=>{event.preventDefault();button.setPointerCapture(event.pointerId);setControl(Number(button.dataset.paddle),true);});for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,()=>setControl(Number(button.dataset.paddle),false));}
   // Facing the drain, table +X is the pilot's left. Keep the mapping
   // constant through camera turns and retain table coordinates in replays.
-  const keySide=event=>guide.open?0:['ArrowLeft','KeyA'].includes(event.code)?1:['ArrowRight','KeyD'].includes(event.code)?-1:0;
+  const keySide=event=>guide.open||board.panel.open?0:['ArrowLeft','KeyA'].includes(event.code)?1:['ArrowRight','KeyD'].includes(event.code)?-1:0;
   window.addEventListener('keydown',event=>{const side=keySide(event);if(side&&!event.repeat){event.preventDefault();setControl(side,true);}});
   window.addEventListener('keyup',event=>{const side=keySide(event);if(side){event.preventDefault();setControl(side,false);}});window.addEventListener('blur',releaseControls);
-  root.pinballStudy={seek(t){pause();draw(t);label();},inspect(){const s=sceneAt(time);return {time,manual:true,camera:s.position,forward:s.forward,up:s.up,ball:structuredClone(s.ball),ballWorld:s.center,entryDuration:ENTRY,seatedTime:SEATED,crossing:CROSSING,rideRate:RIDE_RATE,worldSpeed:WORLD_SPEED,launchHold:SHOT_HOLD,tableScale:s.tableScale,tableHeight:s.tableHeight,shellRadius:BALL,shellDistance:s.shellDistance,surface:surfaceStats,flippers:flipperStats,cockpit:cockpitStats,chair:chairStats,impact:directionalStats,shading:shadeStats,launchGateClosed:s.ball.gateClosed,contactLean:s.contactLean,rearHitTimes:rearTimes(),floorReferences};},get events(){return events.slice();},audit(){return {ballRadius:TABLE_BALL,step:STEP,trace:structuredClone(trace),colliders,inputs:game.inputs.slice()};},control:setControl,newBall,fixture(state){game.fixture(state);time=ENTRY+SHOT_HOLD;draw(time);},advance(seconds){draw(time+seconds);},appearance(){return {chair:chairStats,contactLean:sceneAt(time).contactLean};}};
+  root.pinballStudy={seek(t){pause();draw(t);label();},inspect(){const s=sceneAt(time);return {time,manual:true,camera:s.position,forward:s.forward,up:s.up,ball:structuredClone(s.ball),ballWorld:s.center,entryDuration:ENTRY,seatedTime:SEATED,crossing:CROSSING,rideRate:RIDE_RATE,worldSpeed:WORLD_SPEED,launchHold:SHOT_HOLD,tableScale:s.tableScale,tableHeight:s.tableHeight,shellRadius:BALL,shellDistance:s.shellDistance,surface:surfaceStats,flippers:flipperStats,cockpit:cockpitStats,chair:chairStats,impact:directionalStats,shading:shadeStats,launchGateClosed:s.ball.gateClosed,contactLean:s.contactLean,rearHitTimes:rearTimes(),floorReferences};},get events(){return events.slice();},audit(){return {ballRadius:TABLE_BALL,step:STEP,trace:structuredClone(trace),colliders,inputs:game.inputs.slice()};},control:setControl,newBall,fixture(state){game.fixture(state);time=ENTRY+SHOT_HOLD;draw(time);},advance(seconds){practice=true;draw(time+seconds);},appearance(){return {chair:chairStats,contactLean:sceneAt(time).contactLean};}};
   const originalInspect=root.pinballStudy.inspect;
   root.pinballStudy.inspect=()=>({...originalInspect(),round:{completed:[...completed],match,finished,total:totalBefore()+game.state.score},overview,overviewAnimating,overviewTarget,playing,overviewMarker,viewSize:[width,height],tableBounds:{left:-TABLE.halfWidth,right:TABLE.halfWidth,bottom:TABLE.bottom,top:TABLE.top},scoringObjects:colliders.filter(c=>c.points||c.jackpot).map(c=>({id:c.id,kind:c.kind,points:c.points??c.jackpot,label:c.label}))});
   const originalSeek=root.pinballStudy.seek,originalFixture=root.pinballStudy.fixture;
-  root.pinballStudy.seek=t=>{clearOverview();originalSeek(t);};
-  root.pinballStudy.fixture=state=>{pause();clearOverview();originalFixture(state);label();};
+  root.pinballStudy.seek=t=>{practice=true;clearOverview();originalSeek(t);};
+  root.pinballStudy.fixture=state=>{practice=true;pause();clearOverview();originalFixture(state);label();};
   resize();label();
   if(new URL(location.href).searchParams.get('chair')==='1'){draw(3.65);label();}
 
