@@ -244,11 +244,11 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 
 
 <dialog id="guide"><header><h2>Skyway</h2><button aria-label="Close guide" id="closeHelp">×</button></header>
-<p>Tap left for the purple flippers, right for orange. Use the lines near the flippers to time your shots. Pause to take a break.</p>
-<p><b>Skyway · 1,500</b> Aim between the gold rails at either entrance. Carry enough speed to clear the crest and come out the other side. Weak shots roll back.</p>
+<p>Tap left for the purple flippers, right for orange. Time your shot with the floor lines. The outer half of a swinging flipper gives you the most power. Pause to take a break.</p>
+<p><b>Skyway · 1,500</b> Aim for a gold arrow halfway up the table. Carry enough speed to clear the crest and come out the other side. Weak shots roll back.</p>
 <p><b>UFO · 2,000</b> Find the alien under the green beam. The clown pays 1,000. Light all six side targets for an extra 2,000. Each remaining light pays 100 when you drain.</p>
 <p><b>High scores</b> Finish three balls, plus the extra ball if the final two digits match the draw. Table view is free. Switching to Chase or taking the Ride ramp shortcut makes the game practice only.</p>
-<footer><small>Pinball Pilot · v0.2.3</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
+<footer><small>Pinball Pilot · v0.2.4</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
 <div id="hud" hidden><div id="top"><div id="score"><small id="ballNo">Ball 1</small><span id="points">0</span><div id="bank" role="img" aria-label="0 of 6 targets"><div id="leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="targetCount">0/6</span><span id="sets">Sets 0</span></div></div>
 <button id="skip" hidden>Skip entry</button><button id="cam">View</button><button id="retry">Ramp</button><button id="pause">Pause</button></div>
 <button id="backIn" hidden>Back to seat</button><div id="message"></div><div id="paddles"><button id="left">Left</button><button id="right">Right</button></div></div>
@@ -928,7 +928,7 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
  function step(){
   if(s.drained)return;const dt=TABLE.step,previous={x:s.x,y:s.y,z:s.z||0};s.t+=dt;
   while(cursor<inputs.length&&inputs[cursor].t<=s.t+1e-10){const e=inputs[cursor++];for(const p of s.paddles)if(p.side===e.side)p.held=e.down;}
-  for(const p of s.paddles){const rest=p.rest??TABLE.rest,up=p.side<0?TABLE.raised:Math.PI-TABLE.raised,down=p.side<0?rest:Math.PI-rest,target=p.held?up:down,change=clamp(target-p.angle,-(TABLE.raised-rest)/(.35*rate)*dt,(TABLE.raised-rest)/(.35*rate)*dt);p.angle+=change;p.omega=change/dt;}
+  for(const p of s.paddles){const rest=p.rest??TABLE.rest,up=p.side<0?TABLE.raised:Math.PI-TABLE.raised,down=p.side<0?rest:Math.PI-rest,target=p.held?up:down,strokeTime=p.held&&p.pivotY==null?.325:.35,change=clamp(target-p.angle,-(TABLE.raised-rest)/(strokeTime*rate)*dt,(TABLE.raised-rest)/(strokeTime*rate)*dt);p.angle+=change;p.omega=change/dt;}
   if(s.capture)updateCup();
   else if(s.ramp)stepRamp(s,dt,events);else{moveBall(dt);if(!s.guided&&!s.capture)enterRamp(s,previous,events);}
   finishStep(dt,previous);
@@ -973,11 +973,14 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
   if(s.y>TABLE.straightEnd+1.1)s.gateClosed=true;
   if(!s.guided)for(const p of s.paddles){
    if(Math.abs(s.y-(p.pivotY??TABLE.pivotY))>(p.length??TABLE.length)+.35)continue;
-   const q=nearestPaddle(s,p);if(q.distance>=TABLE.radius&&!q.inside)continue;let nx=q.inside?q.outX:(s.x-q.x)/(q.distance||1),ny=q.inside?q.outY:(s.y-q.y)/(q.distance||1);const penetration=q.inside?TABLE.radius+q.distance:TABLE.radius-q.distance;s.x+=nx*(penetration+.00001);s.y+=ny*(penetration+.00001);const surface={vx:-p.omega*(q.y-q.pivot[1]),vy:p.omega*(q.x-q.pivot[0])},into=(s.vx-surface.vx)*nx+(s.vy-surface.vy)*ny;if(into<0){const before=s.vx*nx+s.vy*ny;s.vx-=1.68*into*nx;s.vy-=1.68*into*ny;const powered=p.omega*p.side<-.01;s.paddleHits++;if(powered)s.poweredHits++;const c={kind:'flipper',id:p.id,tone:p.side<0?'leftFlipper':'rightFlipper'};eventHit(c,nx,ny,before,s.vx*nx+s.vy*ny,{side:p.side,powered,angle:p.angle,omega:p.omega,contactX:q.x,contactY:q.y});events.push({t:s.t,kind:'flipper',id:p.id,side:p.side,x:s.x,y:s.y,powered});s.travelYaw=advanceHeading(s.travelYaw,s.vx,s.vy);}}
+   const q=nearestPaddle(s,p);if(q.distance>=TABLE.radius&&!q.inside)continue;let nx=q.inside?q.outX:(s.x-q.x)/(q.distance||1),ny=q.inside?q.outY:(s.y-q.y)/(q.distance||1);const penetration=q.inside?TABLE.radius+q.distance:TABLE.radius-q.distance;s.x+=nx*(penetration+.00001);s.y+=ny*(penetration+.00001);const surface={vx:-p.omega*(q.y-q.pivot[1]),vy:p.omega*(q.x-q.pivot[0])},into=(s.vx-surface.vx)*nx+(s.vy-surface.vy)*ny;if(into<0){const before=s.vx*nx+s.vy*ny;const powered=p.omega*p.side<-.01;
+   const lever=(q.x-q.pivot[0])*ny-(q.y-q.pivot[1])*nx;
+   const impulse=-1.68*into/(1+(powered?lever*lever/9.5:0));
+   s.vx+=impulse*nx;s.vy+=impulse*ny;s.paddleHits++;if(powered)s.poweredHits++;const c={kind:'flipper',id:p.id,tone:p.side<0?'leftFlipper':'rightFlipper'};eventHit(c,nx,ny,before,s.vx*nx+s.vy*ny,{side:p.side,powered,angle:p.angle,omega:p.omega,contactX:q.x,contactY:q.y});events.push({t:s.t,kind:'flipper',id:p.id,side:p.side,x:s.x,y:s.y,powered});s.travelYaw=advanceHeading(s.travelYaw,s.vx,s.vy);}}
   // Let a strike carry the ball clear of the moving rubber. An instant speed
   // clamp would leave it slower than the paddle and push it repeatedly instead
   // of releasing a clean shot. Excess shot speed settles over 0.25 real seconds.
-  const speed=Math.hypot(s.vx,s.vy);if(speed>TABLE.maxSpeed){const settled=Math.min(90,TABLE.maxSpeed+(speed-TABLE.maxSpeed)*Math.exp(-dt/(.25*rate)));s.vx*=settled/speed;s.vy*=settled/speed;}
+  const speed=Math.hypot(s.vx,s.vy);if(speed>TABLE.maxSpeed){const settled=TABLE.maxSpeed+(speed-TABLE.maxSpeed)*Math.exp(-.118*speed*dt);s.vx*=settled/speed;s.vy*=settled/speed;}
  }
  function finishStep(dt,previous){
   s.yaw+=clamp((s.travelYaw-s.yaw)*(1-Math.exp(-dt/(.22*rate))),-Math.PI/2/rate*dt,Math.PI/2/rate*dt);
@@ -1680,21 +1683,29 @@ const arch=i=>[4.7*Math.cos(Math.PI-i*Math.PI/30),19.5+4.7*Math.sin(Math.PI-i*Ma
 for(let i=0;i<30;i++)segment(arch(i),arch(i+1),'wall',i<15?'cyan':'rail');
 for(const side of [-1,1])segment([side*4.7,.4],[side*.65,.4]);
 segment([4.05,1],[4.05,19.6]);segment([4.05,19.6],[4.61,20.38],'launch-gate','gold',0);
+function slingCorners(side){return [[side*2.93,3.92],[side*2.93,6.4],[side*1.87,3.62]];}
 for(const side of [-1,1]){
-  segment([side*2.46,2.78],[side*3.35,4.65]);
-  segment([side*3.35,4.65],[side*2.6,5.7]);
-  const tri=[[side*3.55,4.25],[side*3.5,7],[side*1.9,4.1]];
+  // An open inlane between the sling and the outlane divider feeds each heel.
+  if(side<0){segment([-4.7,8.9],[-4.1,6.35]);segment([-4.1,6.35],[-4.1,1]);}
+  const guide=[[3.65,6.2],[3.65,4.04],[3.59,3.82],[3.43,3.60],[3.13,3.39],[2.36,3.025]];
+  for(let i=1;i<guide.length;i++)segment([side*guide[i-1][0],guide[i-1][1]],[side*guide[i][0],guide[i][1]]);
+  const tri=slingCorners(side);
   tri.forEach((p,i)=>segment(p,tri[(i+1)%3],'slingshot','green',50));
   [10.2,11.35,12.5].forEach((y,i)=>segment([side*3.63,y-.34],[side*3.63,y+.34],'target',side<0?'gold':'cyan',250,{label:'Side target',targetIndex:i+(side<0?0:3)}));
-  circle(side*3.4,4,.13);circle(side*2.65,5.72,.13);
+  circle(side*3.65,6.2,.105);circle(side*2.93,6.4,.105);
 }
-[[-1.55,8.5,.8],[1.55,8.8,.8],[.49,20.3,.8],[-2.05,14.1,.74],[2.05,14.8,.74]].forEach(([x,y,r],i)=>circle(x,y,r,'bumper',['rail','cyan','gold','purple','orange'][i],100));
+[[-3.08,9.1,.59],[3.08,9.1,.59],[.49,20.3,.8],[-2.05,14.1,.74],[2.05,14.8,.74]].forEach(([x,y,r],i)=>circle(x,y,r,'bumper',['rail','cyan','gold','purple','orange'][i],100));
 segment([-.7,17.8],[.7,17.8],'clown','red',1000);
 const cup=colliders.length;
-circle(-2.45,18.85,.61,'saucer','green',0,{jackpot:2000,kickX:5.5,kickY:-9.5,label:'UFO bonus'});
+circle(-2.45,18.85,.61,'saucer','green',0,{jackpot:2000,kickX:2.9,kickY:-9.5,label:'UFO bonus'});
 for(const x of [-2.3,0,2.3]){circle(x-.41,22.9,.1);circle(x+.41,22.9,.1);}
 // The same arc-length path drives the deck mesh, the ball and its view.
-const V=T.Vector3,curve=new T.CatmullRomCurve3([[0,6.25,0],[0,7.5,.18],[.2,8.9,.7],[1.3,10.6,1.34],[2.05,12.7,1.75],[2,14.8,2.04],[1.35,16.15,2.15],[0,16.7,2.14],[-1.35,16.15,1.96],[-2.05,14.1,1.68],[-2.55,11.3,1.2],[-2.98,8.7,.54],[-2.61,7.3,.16],[-2.03,6.3,0]].map(p=>new V(...p)));
+const V=T.Vector3,curve=new T.CatmullRomCurve3([
+ [1.88,10.25,0],[2.13,11.26,.17],[2.34,12.58,.71],[2.32,13.8,1.36],
+ [2.03,15.14,1.88],[1.25,16.24,2.12],[0,16.65,2.16],
+ [-1.25,16.24,2.12],[-2.03,15.14,1.88],[-2.32,13.8,1.36],
+ [-2.34,12.58,.71],[-2.13,11.26,.17],[-1.88,10.25,0]
+].map(p=>new V(...p)));
 curve.arcLengthDivisions=600;
 const rampLength=curve.getLength(),samples=480;
 const track=Array.from({length:samples+1},(_,i)=>{
@@ -1723,13 +1734,18 @@ for(const end of rampEnds){
    j=k;
  }
  // A shallow V breaks up square-on rebounds into the underside of the deck.
- const mid=edge(track[j-dir*3],0);
+ const mid=edge(track[j+dir*10],0);
  for(const side of [-1,1]){
    const a=edge(track[j],side*.49);
    segment([a.x,a.y],[mid.x,mid.y],'ramp-base','gold',0);
    deckBases.push([a,mid]);
  }
  end.toe=track[index];
+}
+function practiceShot(){
+ const {p,t}=rampEnds[0].toe;
+ const yaw=Math.atan2(t.x,t.y);
+ return {x:p.x-t.x*.52,y:p.y-t.y*.52,vx:t.x*21,vy:t.y*21,yaw,travelYaw:yaw,guided:false,gateClosed:true,phase:'table'};
 }
 const game=createTableGame(colliders,{rate,recordTrace:false});
 // The coil acts outwards. Keep the tangential velocity of glancing shots.
@@ -1753,12 +1769,14 @@ function launchSettings(random=Math.random){
 }
 
 
+
 // Signed velocity along and across a curved channel. Project the rolling
 // acceleration onto the local surface. The side rails alone steer the ball.
 function enterRamp(s,prev,events){
- if(s.y<5.9||s.y>6.7)return;
+
  for(const {toe,dir} of rampEnds){
    const {p,n,t}=toe;
+   if(Math.abs(s.y-p.y)>.65)continue;
    const from=((prev.x-p.x)*t.x+(prev.y-p.y)*t.y)*dir;
    const to=((s.x-p.x)*t.x+(s.y-p.y)*t.y)*dir;
    if(from>0||to<=0||to<=from)continue;
@@ -1930,7 +1948,12 @@ const boardArt=texture(1024,2560,(g,w,h)=>{
      path([arrow(-.35),arrow(0),arrow(.35)],'#ffd030',.1);
    }
  }
- text('PINBALL',0,10.48,.71,'#98f9ff');text('PILOT',0,9.57,.96,'#ffd784');
+ // Leave the aiming lane open, with the logo below the ramp arrows.
+ text('PINBALL',0,7.28,.62,'#98f9ff');text('PILOT',0,6.43,.94,'#ffd784');
+ for(const side of [-1,1]){
+  path([[side*1.4,7.02],[side*1.86,7.02],[side*2.2,7.38]],'#49cdd6',.037);
+  path([[side*1.4,6.84],[side*1.77,6.84],[side*1.95,7.02]],'#ebb161',.028);
+ }
  for(let i=0;i<24;i++)path([[4.19,1.7+i*.72],[4.35,1.86+i*.72],[4.51,1.7+i*.72]],'#ffd060',.035);
 });
 const floor=add(new T.PlaneGeometry(10.24,25.6),new T.MeshBasicMaterial({map:boardArt}));floor.position.y=12.8;
@@ -1980,10 +2003,10 @@ for(const c of colliders){
  }
 }
 for(const s of [-1,1]){
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([s*3.55,4.25,.4,s*3.5,7,.4,s*1.9,4.1,.4],3));
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(slingCorners(s).flatMap(([x,y])=>[x,y,.4]),3));
  add(g,new T.MeshBasicMaterial({color:0x13737e,side:T.DoubleSide}));
- beam([s*3.18,4.58],[s*3.19,5.66],.41,.06,.03,ice);
- beam([s*3.18,4.58],[s*2.52,4.49],.41,.06,.03,ice);
+ beam([s*2.74,4.14],[s*2.74,5.36],.41,.06,.03,ice);
+ beam([s*2.74,4.14],[s*2.27,4.02],.41,.06,.03,ice);
 }
 // A low saucer with a clear path for the chrome ball beneath the emitter.
 const saucer=colliders[cup],hull=[];
@@ -2508,14 +2531,14 @@ function drawScene(s,mode,elapsed,now){
    focus.copy(centre).addScaledVector(dir,.41);focus.z+=.006;
    if(!row){
      // Sit closer above the unguarded table, easing into and out of ramp view.
-     const tight=clamp(Math.max((6.25-y)/1.4,(Math.abs(x)-.43)*3));
-     if(s.guided||y>=6.25||x<-.75||s.vy<0||tight>.01){
-       const a=s.guided||y>=6.25||x<-.75||s.vy<0?1:tight;
-       nozzle.lerp(centre.clone().addScaledVector(dir,-.74).addScaledVector(up,1.65),a);
-       focus.lerp(centre.clone().addScaledVector(dir,.21),a);
-     }
+     const toe=rampEnds[x<0?1:0].toe;
+     const gap=toe.p.y-y;
+     const lateral=Math.abs(x-toe.p.x+gap*toe.t.x/toe.t.y);
+     const a=s.guided||s.vy<0?1:clamp(Math.max(Math.abs(gap)/1.4,(lateral-.43)*3));
+     nozzle.lerp(centre.clone().addScaledVector(dir,-.74).addScaledVector(up,1.65),a);
+     focus.lerp(centre.clone().addScaledVector(dir,.21),a);
    }else{
-     const a=clamp(1-(s.ramp.dir===1?rampLength-s.ramp.d:Math.min(s.ramp.d,rampLength-s.ramp.d))/1.6);
+     const a=clamp(1-(Math.min(s.ramp.d,rampLength-s.ramp.d))/1.6);
      nozzle.lerp(centre.clone().addScaledVector(dir,-.74).addScaledVector(up,1.65),a);
      focus.lerp(centre.clone().addScaledVector(dir,.21),a);
    }
@@ -2541,7 +2564,7 @@ function drawScene(s,mode,elapsed,now){
    ball.visible=true;
  }
  const nearShip=(mode==='chase'||mode==='overview')&&Math.hypot(x-ux,y-uy)<2.1;
- const nearBridge=!row&&mode==='chase'&&y>5&&y<18.3&&x<3.8;
+ const nearBridge=!row&&mode==='chase'&&y>8.5&&y<18.3&&x<3.8;
  if(nearBridge||nearShip){
    camera.updateMatrixWorld();
    eyeBall.value.copy(centre).applyMatrix4(camera.matrixWorldInverse);
@@ -2811,7 +2834,7 @@ function change(s){clearTimeout(bonusTimer);state=s;timer=0;clock=0;controls();a
 function begin(ramp,reset=true){
  const repeatRamp=shortcut;
  sound.unlock();sound.stop();shortcut=ramp;
- game.fixture(ramp?{x:0,y:5.85,vx:0,vy:21,yaw:0,travelYaw:0,guided:false,gateClosed:true,phase:'table'}:launchSettings());
+ game.fixture(ramp?practiceShot():launchSettings());
  showBankUntil=0;bankFlash=0;if(reset){practice=ramp;prior=0;round=1;extra=false;priorSets=0;ballTotals=[];matchDraw=null;}targetDisplay(game.state);
  showPoints(prior,true);
  if(ramp){
