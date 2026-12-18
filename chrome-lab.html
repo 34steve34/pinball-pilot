@@ -737,7 +737,7 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
   if(s.guided&&s.t===dt){
    eventHit({kind:'plunger',id:'plunger',tone:'gold'},0,1,-10,0);
   }
-  if(s.guided){const straight=TABLE.straightEnd-1.6,radius=4.35,acceleration=.2,v=(15.5-1.6+radius*2.3)/(2.4-acceleration/2),distance=s.t<acceleration?v*s.t*s.t/(2*acceleration):v*(s.t-acceleration/2),speed=s.t<acceleration?v*s.t/acceleration:v;
+  if(s.guided){const straight=TABLE.straightEnd-1.6,radius=4.35,acceleration=.2,v=(15.5-1.6+radius*2.3)/(2.4-acceleration/2)*(s.launchScale??1),distance=s.t<acceleration?v*s.t*s.t/(2*acceleration):v*(s.t-acceleration/2),speed=s.t<acceleration?v*s.t/acceleration:v;
    let x,y;if(distance<straight){x=4.35;y=1.6+distance;s.vx=0;s.vy=speed;s.phase='shooter-lane';}else{const a=clamp((distance-straight)/radius,0,2.3);x=radius*Math.cos(a);y=TABLE.straightEnd+radius*Math.sin(a);s.vx=-Math.sin(a)*speed;s.vy=Math.cos(a)*speed;s.phase='top-arc';}dx=x-s.x;dy=y-s.y;
   }else{
    // A steeper upper section eases in for slow rolls only. Leave fast shots
@@ -758,7 +758,7 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
    const restitution=c.kind==='wall'?.82:c.kind==='slingshot'?.88:.92;
    s.vx-=(1+restitution)*before*nx;s.vy-=(1+restitution)*before*ny;
    if(c.kind==='bumper'){
-    const kick=c.y>13?Math.max(1,5+.92*before):1;
+    const kick=(c.y>13?Math.max(1,5+.92*before):1)*(s.bumperPower?.[c.tone]??1);
     s.vx+=nx*kick;s.vy+=ny*kick;s.bumperHits++;
    }
    // A slow ball on the flat back of the stand-up needs a lateral release.
@@ -1547,6 +1547,13 @@ function stepRamp(s,dt,events){
  }
 }
 const game=createTableGame(colliders,{rate,recordTrace:false});
+// Sample once per ball. The physics fixture is restored on seek, so a
+// replay, pause, camera change or second hit never rerolls the settings.
+function launchSettings(random=Math.random){
+ const launchScale=1+.07*random();
+ const power=()=>.98+.04*random();
+ return {launchScale,bumperPower:{gold:power(),cyan:power(),purple:power(),rail:power()}};
+}
 
 const $=id=>document.getElementById(id),world=$('world'),glass=$('glass'),ctx=glass.getContext('2d');
 const renderer=new T.WebGLRenderer({canvas:world,antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -2294,10 +2301,10 @@ function controls(){
 function change(s){clearTimeout(bonusTimer);state=s;timer=0;clock=0;controls();active=true;since=0;}
 function begin(ramp,reset=true){
  const repeatRamp=shortcut;
- sound.unlock();sound.stop();game.reset();shortcut=ramp;
+ sound.unlock();sound.stop();shortcut=ramp;
+ game.fixture(ramp?{x:0,y:4.5,vx:0,vy:10.7,yaw:0,travelYaw:0,guided:false,gateClosed:true,phase:'table'}:launchSettings());
  showBankUntil=0;bankFlash=0;if(reset){practice=ramp;prior=0;round=1;extra=false;priorSets=0;}targetDisplay(game.state);
  if(ramp){
-  game.fixture({x:0,y:4.5,vx:0,vy:10.7,yaw:0,travelYaw:0,guided:false,gateClosed:true,phase:'table'});
   if(state==='intro'||!repeatRamp)view='chase';change('play');
  }else{
   if(reset)view='cockpit';
