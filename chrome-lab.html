@@ -66,6 +66,9 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 #tally #bankBonus{color:#74f7e7}#modal{overflow-y:auto;touch-action:pan-y}#hint{max-width:44ch}
 @media(max-height:440px){#modal{gap:7px;padding:6px}#modal .label{display:none}#modal button{min-height:38px}#tally{padding:6px 14px;line-height:1.4}#hint{font-size:13px}}
 @media(max-width:360px){#modal .row{gap:6px}#modal .row button{padding:0 9px}#hero button{font-size:14px}}
+@media(orientation:landscape){
+ #message.jackpot:not(:empty){top:auto;bottom:15%;background:#05162bea;color:#bcffea;border:1px solid #6cffcb88;border-radius:18px;padding:3px 14px;font-variant-numeric:tabular-nums}
+}
 </style></head>
 <body>
 <canvas id="world"></canvas><canvas id="glass"></canvas>
@@ -1699,10 +1702,53 @@ for(const s of [-1,1]){
  beam([s*3.18,4.58],[s*3.19,5.66],.41,.06,.03,ice);
  beam([s*3.18,4.58],[s*2.52,4.49],.41,.06,.03,ice);
 }
-// UFO and a sculpted mischievous carnival target.
-disk(-2.45,18.85,.045,.62,.09,black);ring(-2.45,18.85,.1,.61,.056,C.green);
-orb(-2.45,18.85,1.26,.85,'#4887b2',[1,1,.23]);orb(-2.45,18.85,1.4,.51,C.green,[1,1,.8]);ring(-2.45,18.85,1.25,.83,.05,ice);
-for(let i=0;i<12;i++)orb(-2.45+.78*Math.sin(i*TAU/12),18.85+.78*Math.cos(i*TAU/12),1.18,.074,C.gold);
+// A low saucer with a clear path for the chrome ball beneath the emitter.
+const saucer=colliders[cup],hull=[];
+const {x:ux,y:uy,r:ur}=saucer;
+disk(ux,uy,.015,ur,.03,black);
+ring(ux,uy,.037,ur,.026,C.green);
+ring(ux,uy,.035,ur-.09,.011,ice);
+disk(ux,uy,.48,.29,.125,'#407aa0',.67,hull);
+disk(ux,uy,.57,.68,.055,navy,.68,hull);
+disk(ux,uy,.655,.67,.12,'#67a5ca',.38,hull);
+ring(ux,uy,.54,.67,.015,C.cyan,hull);
+ring(ux,uy,.601,.672,.015,ice,hull);
+orb(ux,uy,.702,.365,'#26e5be',[1,1,.65],hull);
+orb(ux-.14,uy-.275,.81,.048,ice,[1,.55,.66],hull);
+ring(ux,uy,.709,.382,.016,navy,hull);
+ring(ux,uy,.415,.273,.019,C.green,hull);
+disk(ux,uy,.413,.24,.016,ice,.24,hull,false);
+for(let i=0;i<16;i++){
+ const a=i*TAU/16,dx=Math.sin(a),dy=Math.cos(a);
+ orb(ux+.65*dx,uy+.65*dy,.571,.048,i%2?C.gold:ice,[1,1,.66],hull);
+ orb(ux+.503*dx,uy+.503*dy,.475,.044,C.gold,[1,1,.8],hull);
+}
+const ship=merge(hull);hull.length=0;
+// The cone intersects the ball's eye line. Keep the centre translucent
+// and move the light up the cone in time with the ten bonus chimes.
+const beamMap=texture(512,256,(g,w,h)=>{
+ const fade=g.createLinearGradient(0,0,0,h);
+ for(const [k,c]of [[0,'#abffffed'],[.14,'#28ffd477'],[.71,'#1bffae40'],[1,'#5effe192']])fade.addColorStop(k,c);
+ g.fillStyle=fade;g.fillRect(0,0,w,h);
+ for(let i=0;i<32;i++){
+   g.fillStyle=i%4?'#aefff532':'#cafffdb0';
+   g.fillRect(16*i+5,0,i%4?2:4,h);
+ }
+});
+const tractor=add(new T.CylinderGeometry(.248,ur-.035,.37,48,1,true).rotateX(Math.PI/2),
+ new T.MeshBasicMaterial({map:beamMap,transparent:true,side:T.DoubleSide,depthWrite:false}));
+tractor.position.set(ux,uy,.225);tractor.material.forceSinglePass=true;
+const scan=add(new T.TorusGeometry(1,.022,6,48),new T.MeshBasicMaterial({color:'#baffed',transparent:true,depthWrite:false}));
+function updateSaucer(s){
+ const lock=s.capture?.id===cup;
+ const phase=lock?((s.t-s.capture.start)/rate*5)%1:(s.t/rate*.82)%1;
+ tractor.rotation.z=s.t/rate*.32;
+ tractor.material.opacity=lock?.82:.58;
+ scan.position.set(ux,uy,.04+phase*.37);
+ scan.scale.setScalar(mix(ur-.035,.248,phase)+.005);
+ scan.material.opacity=Math.sin(phase*Math.PI)*(lock?.97:.71);
+}
+// Sculpted carnival target.
 box(0,17.87,.24,1.42,.14,.48,C.red);orb(0,18.13,1.15,.77,'#ffeed3',[.96,.54,1.04]);
 for(const s of [-1,1]){
  for(let i=0;i<5;i++)orb(s*(.57+.13*Math.cos(i*1.1)),18.15,.98+.19*i,.29,i%2?'#ff4b32':'#ff8631');
@@ -1722,6 +1768,81 @@ const spring=new T.CatmullRomCurve3(Array.from({length:150},(_,i)=>new V(4.35+.1
 add(new T.TubeGeometry(spring,156,.026,6,false),neon('#bdd9ff'),plunger);
 for(const [r,y,c]of [[.245,1.25,C.gold],[.208,1.32,black],[.172,1.36,C.orange],[.097,1.39,ice]]){
  const m=add(new T.CylinderGeometry(r,r,.08,24),neon(c),plunger);m.position.set(4.35,y,.23);
+}
+
+// A tiny, three-fingered visitor under the saucer. Local -Y faces the ball.
+// The body and waving arm are batched separately. No additional lights or textures.
+const visitor=new T.Group(),suit=[],hand=[];
+scene.add(visitor);
+const skin='#ff996a',peach='#ffce91',fin='#e45a5d',suitBlue='#345bbd',midnight='#090a29';
+function bead(x,y,z,w,d,h,c,parts=suit,lit=true){
+ bake(new T.SphereGeometry(1,18,12).scale(w,d,h),c,[x,y,z],0,parts,lit);
+}
+function cord(points,r,c,parts=suit){
+ const path=new T.CatmullRomCurve3(points.map(p=>new V(...p)));
+ bake(new T.TubeGeometry(path,10,r,7,false),c,[0,0,0],0,parts,false);
+}
+bead(0,0,.29,.215,.157,.245,suitBlue);
+bead(0,-.036,.29,.193,.149,.188,'#b0edff');
+ring(0,0,.45,.166,.033,C.gold,suit);
+bead(0,-.185,.31,.073,.016,.073,midnight);
+bead(0,-.199,.31,.046,.013,.046,C.green,suit,false);
+for(const side of [-1,1]){
+ bead(.137*side,-.036,.11,.112,.148,.092,suitBlue);
+ bead(.137*side,-.084,.085,.113,.13,.064,ice);
+ bead(.197*side,0,.38,.085,.101,.086,'#73caff');
+ // Crescent side fins and feelers.
+ cord([[.179*side,0,.917],[.221*side,.015,1.07],[.3*side,.003,1.115]],.021,skin);
+ bead(.306*side,.003,1.116,.047,.047,.047,C.gold,suit,false);
+ bead(.301*side,-.037,1.132,.02,.013,.02,ice,suit,false);
+ bake(new T.SphereGeometry(1,16,10).scale(.17,.056,.094).rotateY(-side*.45),skin,[side*.382,0,.739],0,suit);
+ bake(new T.SphereGeometry(1,16,10).scale(.126,.027,.054).rotateY(-side*.45),fin,[side*.394,-.043,.742],0,suit);
+}
+bead(0,0,.754,.406,.278,.287,skin);
+bead(0,-.063,.636,.297,.223,.18,peach);
+for(const side of [-1,1]){
+ const ex=.169*side;
+ bead(ex,-.234,.76,.137,.075,.148,'#ffdda6');
+ bead(ex,-.255,.755,.118,.076,.131,midnight,suit,false);
+ bead(ex,-.302,.745,.094,.042,.103,'#2c9fab',suit,false);
+ bead(ex,-.327,.764,.082,.034,.092,'#121437',suit,false);
+ bead(ex-.032,-.361,.812,.032,.011,.033,'#fffdeb',suit,false);
+ bead(ex+.04,-.352,.739,.015,.01,.014,ice,suit,false);
+ bead(side*.241,-.233,.621,.05,.023,.024,fin);
+ cord([[ex-.05,-.216,.919],[ex,-.214,.938],[ex+.05,-.196,.93]],.011,'#a94244');
+}
+cord([[-.079,-.281,.628],[0,-.289,.591],[.079,-.281,.628]],.012,midnight);
+cord([[-.21,0,.38],[-.285,-.015,.31],[-.27,-.119,.217]],.055,suitBlue);
+bead(-.27,-.129,.202,.064,.06,.077,skin);
+cord([[0,0,0],[.084,0,.061],[.135,-.022,.154]],.049,suitBlue,hand);
+bead(.142,-.021,.16,.063,.06,.045,ice,hand);
+bead(.16,-.034,.235,.075,.048,.077,skin,hand);
+for(const i of [-1,0,1]){
+ const x=.16+i*.083,z=i?.327:.371;
+ cord([[.16+i*.046,-.046,.26],[x,-.045,z]],.022,skin,hand);
+ bead(x,-.045,z,.029,.027,.03,peach,hand);
+}
+merge(suit,visitor);
+const greeting=merge(hand,visitor);
+greeting.position.set(.232,-.047,.369);
+suit.length=hand.length=0;
+function greet(s,mode,fwd){
+ const dx=ux-s.x,dy=uy-s.y,d=Math.hypot(dx,dy);
+ visitor.visible=d<8.8||mode==='overview'||mode==='intro';
+ if(!visitor.visible)return;
+ const caught=s.capture?.id===cup,age=caught?(s.t-s.capture.start)/rate:0;
+ const time=s.t/rate;
+ // During the catch, drift to the far side of the beam as the camera
+ // settles at the centre. Beam out before the kick, then rematerialize.
+ const catchUp=easeInOut(0,.20,age);
+ const leave=easeInOut(1.97,2.30,age);
+ const leaving=!caught&&s.lastAward?.label===saucer.label&&s.t-s.lastAward.t<rate*.95;
+ const reset=leaving?easeInOut(.53,.99,d):1;
+ visitor.visible=reset>0&&leave<1;
+ visitor.scale.setScalar((.274-.03*catchUp)*(1-leave)*reset);
+ visitor.position.set(ux+fwd.x*.407*catchUp,uy+fwd.y*.407*catchUp,.055+.009*Math.sin(time*3.5)+.33*leave);
+ visitor.rotation.z=-Math.atan2(visitor.position.x-s.x,visitor.position.y-s.y);
+ greeting.rotation.y=.32+.32*Math.sin(time*6);
 }
 
 // Boarding is staged inside a unit sphere. +Z is up, and the chair faces the
@@ -2110,7 +2231,9 @@ function drawScene(s,mode,elapsed,now){
  }
  camera.near=zoom?.002:.022;camera.updateProjectionMatrix();
  updateLounge(s,centre,mode,elapsed);
- bridge.material=alloy;ball.visible=false;
+ updateSaucer(s);
+ greet(s,mode,fwd);
+ ship.material=bridge.material=alloy;ball.visible=false;
  // Render a local reflection probe only while the chrome sphere is on screen.
  if(outside&&polished.opacity>.001&&camera.position.distanceTo(centre)>radius+.015){
    if(probeMode!==mode||((now-lastProbe)>(intro?110:68)&&centre.distanceToSquared(probeSpot)>.001)){
@@ -2121,12 +2244,14 @@ function drawScene(s,mode,elapsed,now){
    }
    ball.visible=true;
  }
- if(!row&&mode==='chase'&&y>5&&y<18.3&&x<3.8){
+ const nearShip=(mode==='chase'||mode==='overview')&&Math.hypot(x-ux,y-uy)<2.1;
+ const nearBridge=!row&&mode==='chase'&&y>5&&y<18.3&&x<3.8;
+ if(nearBridge||nearShip){
    camera.updateMatrixWorld();
    eyeBall.value.copy(centre).applyMatrix4(camera.matrixWorldInverse);
-   cutSize.value=1.08;
-   bridge.material=cutaway;
-   bridge.renderOrder=6;
+   cutSize.value=nearBridge?1.08:.79;
+   if(nearBridge){bridge.material=cutaway;bridge.renderOrder=6;}
+   if(nearShip){ship.material=cutaway;ship.renderOrder=6;}
  }
  renderer.render(scene,camera);
 }
@@ -2313,7 +2438,11 @@ function frame(now){
  const points=(s.score+prior).toLocaleString('en-US');
  if($('points').textContent!==points)$('points').textContent=points;
  const message=mode==='intro'?'':mode==='entry'?'Boarding · Close Encounters':s.ramp?'Skyway  ↑  '+Math.round((s.ramp.dir===1?s.ramp.d:rampLength-s.ramp.d)/rampLength*100)+'%':s.lastAward&&s.t-s.lastAward.t<rate*.68?(s.lastAward.label==='Target bank bonus'?'Set complete · +2,000 bonus':'+'+s.lastAward.points+'  '+s.lastAward.label):s.guided?'Launch':s.t<.65?'Gold arrows · 1,500':'';
- if(previous!==message){$('message').textContent=message;previous=message;}
+ if(previous!==message){
+   $('message').textContent=message;
+   $('message').classList.toggle('jackpot',s.lastAward?.label===saucer.label);
+   previous=message;
+ }
  if(state==='paused'||state==='end')active=false;
  if(!since){since=now;frames=0;}
  if(++frames&&now-since>=1000){
