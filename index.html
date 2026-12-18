@@ -161,6 +161,12 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 #guide header{display:flex;align-items:center;justify-content:space-between}
 #guide h2,#guide b{color:#ffcc77}
 #guide small{color:#a2ddec}
+#guide footer{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;bottom:-16px;padding:9px 0 14px;margin-bottom:-16px;background:#0b2040;border-top:1px solid #385675}
+#guidePlay{flex-shrink:0;touch-action:manipulation}
+@media(orientation:landscape) and (max-height:540px){
+ #guide{width:min(92vw,660px);padding-top:8px}
+ #guide p{margin:7px 0;font-size:13px;line-height:1.35}
+}
 #record{color:#85ffde;font-weight:800}
 #score .score-case{font-size:calc(27px * var(--widthFactor,1))}
 #tally{width:min(96%,362px);font-size:15px}
@@ -205,7 +211,7 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 <h1>PINBALL<b>PILOT</b></h1>
 <p id="lead">Loading the chrome table…</p>
 <div class="row" id="start" hidden><button class="primary" id="play">Enter the ball</button><button id="ride">Ride ramp</button></div>
-<div class="links"><button id="help">How to play</button><a href="./classic.html">Close Encounters ↗</a><button data-install hidden>Install</button></div>
+<div class="links"><button id="help">How to play</button><button data-install hidden>Install</button></div>
 <p data-help hidden></p>
 </div>
 <section class="board" aria-label="Online leaderboard">
@@ -242,7 +248,7 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 <p><b>Skyway · 1,500</b> Aim between the gold rails at either entrance. Carry enough speed to clear the crest and come out the other side. Weak shots roll back.</p>
 <p><b>UFO · 2,000</b> Find the alien under the green beam. The clown pays 1,000. Light all six side targets for an extra 2,000. Each remaining light pays 100 when you drain.</p>
 <p><b>High scores</b> Finish three balls, plus the extra ball if the final two digits match the draw. Table view is free. Switching to Chase or taking the Ride ramp shortcut makes the game practice only.</p>
-<small>Pinball Pilot · v0.2.1</small></dialog>
+<footer><small>Pinball Pilot · v0.2.2</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
 <div id="hud" hidden><div id="top"><div id="score"><small id="ballNo">Ball 1</small><span id="points">0</span><div id="bank" role="img" aria-label="0 of 6 targets"><div id="leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="targetCount">0/6</span><span id="sets">Sets 0</span></div></div>
 <button id="skip" hidden>Skip entry</button><button id="cam">View</button><button id="retry">Ramp</button><button id="pause">Pause</button></div>
 <button id="backIn" hidden>Back to seat</button><div id="message"></div><div id="paddles"><button id="left">Left</button><button id="right">Right</button></div></div>
@@ -286,9 +292,9 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 })();
 </script>
 <script>
-document.getElementById('help').onclick=()=>document.getElementById('guide').showModal();
+document.getElementById('help').onclick=()=>{const guide=document.getElementById('guide');guide.showModal();guide.scrollTop=0;};
 document.getElementById('closeHelp').onclick=()=>document.getElementById('guide').close();
-window.onerror=()=>{document.getElementById('lead').textContent='Couldn’t open Skyway. Try Chrome with hardware acceleration or play Close Encounters.';};
+window.onerror=()=>{document.getElementById('lead').textContent='Couldn’t open Skyway. Try reopening the game in Chrome with hardware acceleration enabled.';};
 </script><script type="module">/*
 The MIT License
 
@@ -2882,6 +2888,8 @@ $('resume').onclick=()=>{
 $('home').onclick=()=>{game.reset();sound.stop();change('intro');};
 $('over').onclick=()=>{if(state==='end')begin(true);else if(pausedFrom==='entry'){$('resume').click();$('skip').click();}else{view='overview';$('resume').click();}};
 $('play').onclick=()=>board.play();$('ride').onclick=()=>begin(true);
+$('guidePlay').onclick=()=>{$('guide').close();board.play();};
+$('guidePlay').hidden=false;
 $('skip').onclick=()=>{if(state==='entry'){timer=Math.max(timer,7.09);$('skip').hidden=true;}};
 $('backIn').onclick=()=>{view='cockpit';controls();};
 $('pause').onclick=pause;$('cam').onclick=switchView;
