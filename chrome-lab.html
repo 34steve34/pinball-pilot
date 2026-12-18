@@ -1375,6 +1375,17 @@ function createCabinet(classify,buttons) {
     const b=ctx.createBuffer(1,pcm.length,12000),x=b.getChannelData(0);
     for(let i=0;i<x.length;i++)x[i]=(pcm.charCodeAt(i)<<24>>24)/128;
     buffers.roll=b;
+// Two short, dry contacts in one buffer. The hinge releases just before
+// the card crosses centre, then the heavier flap lands on its stop.
+make('clack',.108,[
+ [9,4,0,0,0,0,0,0,0,15,6,1,0],
+ [20,7,1,0,0,0,0,0,0,23,7,1,0],
+ [14,4,0,0,0,0,0,0,0,11,3,0,0]
+],[
+ [885,.38,.0045],[1710,.22,.0028],[436,.22,.006],
+ [524,.61,.0065,.081],[1241,.31,.004,.081],[290,.37,.007,.082]
+]);
+
   }
   function unlock(){
     if(!enabled)return;
@@ -2304,6 +2315,14 @@ function drawScene(s,mode,elapsed,now){
 
 // Real scores remain plain, accessible text. Only the visible cards turn.
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let lastClack=-Infinity;
+function flapSound(){
+ // A carry is one mechanism. Merge fast consecutive awards into one sound.
+ const now=performance.now();
+ if(now-lastClack<135)return;
+ lastClack=now;
+ sound.play('clack',.057,0,1,.061);
+}
 function splitFlaps(output){
  const casework=document.createElement('span');
  casework.className='score-case';
@@ -2354,6 +2373,7 @@ function splitFlaps(output){
    if(last===amount&&!snap)return;
    const digits=String(amount).padStart(6,'0');
    const animate=!snap&&last!==null&&amount>last&&!reducedMotion.matches;
+   if(animate)flapSound();
    output.textContent=amount.toLocaleString('en-US');
    last=amount;
    while(reels.length>digits.length)reels.pop().remove();
