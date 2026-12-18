@@ -69,6 +69,45 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 @media(orientation:landscape){
  #message.jackpot:not(:empty){top:auto;bottom:15%;background:#05162bea;color:#bcffea;border:1px solid #6cffcb88;border-radius:18px;padding:3px 14px;font-variant-numeric:tabular-nums}
 }
+/* Split-flap counters. Keep one readable number for assistive technology. */
+.score-text{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#score{padding:4px 12px;gap:9px;border-radius:12px;white-space:nowrap}
+.score-case{display:inline-flex;align-items:center;flex:none;gap:2px;padding:3px 4px;
+ background:linear-gradient(#58493a,#181615 11%,#0a0909 88%,#54483e);
+ border:1px solid #aa8960;border-radius:5px;box-shadow:0 1px 3px #000b,inset 0 1px #ffe1a84d;
+ font:700 calc(23px * var(--widthFactor,1))/1 Arial,sans-serif;
+ font-variant-numeric:tabular-nums;text-align:center;color:#ffdf99}
+.reel{width:.745em;height:1.18em;position:relative;perspective:4em;
+ background:#070707;border-radius:2px;box-shadow:0 0 0 1px #060607}
+.reel:nth-last-child(3n+4){margin-right:2px}
+.reel>span{position:absolute;left:0;right:0;height:50%;overflow:hidden;backface-visibility:hidden}
+.reel>span:before{content:attr(data-digit);position:absolute;inset-inline:0;height:200%;line-height:1.18em;text-shadow:0 1px 1px #0009}
+.reel .upper{top:0;transform-origin:bottom;background:linear-gradient(#494a4b,#27292b);border-radius:2px 2px 0 0;color:#ffedbd}
+.reel .lower{bottom:0;transform-origin:top;background:linear-gradient(#151619,#353537);border-radius:0 0 2px 2px}
+.reel .upper:before{top:0}.reel .lower:before{bottom:0}
+.reel:after{content:"";position:absolute;top:calc(50% - .5px);left:0;right:0;height:1px;
+ background:linear-gradient(90deg,#bc9862 7%,#080808d9 7% 93%,#bc9862 93%);box-shadow:0 1px #ffffff12}
+#tally .sum{align-items:center}
+#tally .score-case{font-size:calc(clamp(21px,7vmin,31px) * var(--widthFactor,1))}
+@media(max-width:740px){
+ #score{padding:4px 7px;gap:6px}
+ #score .score-case{font-size:calc(19px * var(--widthFactor,1));padding:3px;gap:1px}
+ #top{gap:4px}#top button{padding:0 9px;font-size:12px}
+}
+@media(max-width:610px) and (min-width:556px){
+ #leds{gap:2px}#leds i{width:8px;height:8px}
+ #bank{gap:4px;padding-left:5px}#sets{font-size:11px}
+}
+@media(max-width:415px){
+ #score{gap:4px;padding:3px 5px}#top button{padding:0 7px;font-size:11px}
+ #score .score-case{font-size:calc(17px * var(--widthFactor,1))}
+ #cam.nextPractice{max-width:74px}
+}
+@media(max-width:358px){
+ #top button{padding:0 4px}#top{gap:2px}
+ #score .score-case{font-size:calc(15px * var(--widthFactor,1))}
+ #cam.nextPractice{max-width:60px}
+}
 </style></head>
 <body>
 <canvas id="world"></canvas><canvas id="glass"></canvas>
@@ -2263,6 +2302,80 @@ function drawScene(s,mode,elapsed,now){
  renderer.render(scene,camera);
 }
 
+// Real scores remain plain, accessible text. Only the visible cards turn.
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function splitFlaps(output){
+ const casework=document.createElement('span');
+ casework.className='score-case';
+ casework.setAttribute('aria-hidden','true');
+ output.classList.add('score-text');
+ output.after(casework);
+ let last=null;
+ const reels=[];
+ function card(parent,type,value){
+   const flap=document.createElement('span');
+   flap.className=type;
+   flap.dataset.digit=value;
+   parent.append(flap);
+   return flap;
+ }
+ function setDigit(reel,value,animate,delay){
+   const old=reel.dataset.digit;
+   // A rapid second hit starts from the last awarded digit. Never queue
+   // cosmetic transitions behind an earlier bonus or the start of a ball.
+   for(const leaf of reel.children){
+     for(const anim of leaf.getAnimations())anim.cancel();
+   }
+   reel.replaceChildren();
+   reel.dataset.digit=value;
+   card(reel,'upper',value);
+   card(reel,'lower',value);
+   if(!animate||old===undefined)return;
+   const departing=card(reel,'upper turning',old);
+   const arriving=card(reel,'lower turning',value);
+   const base=reel.children[1];
+   base.dataset.digit=old;
+   departing.animate([
+     {transform:'rotateX(0deg)',filter:'brightness(1)'},
+     {transform:'rotateX(-90deg)',filter:'brightness(.48)'}
+   ],{duration:78,delay,easing:'ease-in',fill:'both'});
+   const close=arriving.animate([
+     {transform:'rotateX(90deg)',filter:'brightness(.52)'},
+     {transform:'rotateX(-4deg)',filter:'brightness(1.07)',offset:.82},
+     {transform:'rotateX(0deg)',filter:'brightness(1)'}
+   ],{duration:88,delay:delay+77,easing:'ease-out',fill:'both'});
+   close.onfinish=()=>{
+     if(arriving.parentNode!==reel)return;
+     base.dataset.digit=value;
+     departing.remove();arriving.remove();
+   };
+ }
+ return (amount,snap=false)=>{
+   if(last===amount&&!snap)return;
+   const digits=String(amount).padStart(6,'0');
+   const animate=!snap&&last!==null&&amount>last&&!reducedMotion.matches;
+   output.textContent=amount.toLocaleString('en-US');
+   last=amount;
+   while(reels.length>digits.length)reels.pop().remove();
+   while(reels.length<digits.length){
+     const reel=document.createElement('span');
+     reel.className='reel';
+     casework.prepend(reel);reels.push(reel);
+   }
+   casework.style.setProperty('--widthFactor',6/digits.length);
+   let delay=0;
+   for(let i=0;i<digits.length;i++){
+     const digit=digits[digits.length-1-i],reel=reels[i];
+     if(reel.dataset.digit===digit&&(!snap||reel.children.length===2))continue;
+     setDigit(reel,digit,animate,delay);
+     delay=Math.min(24,delay+10);
+   }
+ };
+}
+const showPoints=splitFlaps($('points')),showTotal=splitFlaps($('sum'));
+showPoints(0);
+
+
 const sound=createCabinet(classifyImpact,document.querySelectorAll('[data-sound]'));
 let state='intro',view='cockpit',timer=0,round=1,prior=0,shortcut=false,pausedFrom='',lastFrame=0,drawTime=0,since=0,frames=0,active=true,previous='',extra=false,clock=0;
 let practice=false,priorSets=0,lastTargets='',showBankUntil=0,bankFlash=-1;
@@ -2304,6 +2417,7 @@ function begin(ramp,reset=true){
  sound.unlock();sound.stop();shortcut=ramp;
  game.fixture(ramp?{x:0,y:4.5,vx:0,vy:10.7,yaw:0,travelYaw:0,guided:false,gateClosed:true,phase:'table'}:launchSettings());
  showBankUntil=0;bankFlash=0;if(reset){practice=ramp;prior=0;round=1;extra=false;priorSets=0;}targetDisplay(game.state);
+ showPoints(prior,true);
  if(ramp){
   if(state==='intro'||!repeatRamp)view='chase';change('play');
  }else{
@@ -2340,9 +2454,9 @@ function finish(){
  $('hint').textContent=sets+' '+(sets===1?'set':'sets')+' complete'+match;
  $('resume').textContent=more?'Next ball':'Play again';$('over').textContent='Ride ramp';
  change('end');
- let shown=matchMedia('(prefers-reduced-motion: reduce)').matches?lit:0;
+ let shown=reducedMotion.matches?lit:0;
  function tick(){
-   $('sum').textContent=pointsText(subtotal+shown*100);
+   showTotal(subtotal+shown*100,shown===0);
    $('bankBonus').textContent='+'+pointsText(shown*100);
    if(shown<lit)bonusTimer=setTimeout(()=>{
      if(state!=='end')return;
@@ -2442,8 +2556,7 @@ function frame(now){
  }
  const s=game.state,mode=state==='intro'?'intro':state==='entry'||(state==='paused'&&pausedFrom==='entry')?'entry':view;
  drawScene(s,mode,timer,now);visor(s,mode);targetDisplay(s);
- const points=(s.score+prior).toLocaleString('en-US');
- if($('points').textContent!==points)$('points').textContent=points;
+ if(state==='play')showPoints(prior+s.score);
  const message=mode==='intro'?'':mode==='entry'?'Boarding · Close Encounters':s.ramp?'Skyway  ↑  '+Math.round((s.ramp.dir===1?s.ramp.d:rampLength-s.ramp.d)/rampLength*100)+'%':s.lastAward&&s.t-s.lastAward.t<rate*.68?(s.lastAward.label==='Target bank bonus'?'Set complete · +2,000 bonus':'+'+s.lastAward.points+'  '+s.lastAward.label):s.guided?'Launch':s.t<.65?'Gold arrows · 1,500':'';
  if(previous!==message){
    $('message').textContent=message;
