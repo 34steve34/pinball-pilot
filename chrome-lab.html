@@ -1,5 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#060e22"><title>Pinball Pilot · Skyway 3D</title>
+<link rel="manifest" href="./app.webmanifest">
+<link rel="apple-touch-icon" href="./pilot-180.png">
+<link rel="icon" href="./pilot-192.png">
 <style>
 *{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;color:#f9faff;background:#050b1a;font-family:system-ui,sans-serif;font-weight:650;overflow:hidden}
@@ -108,30 +111,183 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
  #score .score-case{font-size:calc(15px * var(--widthFactor,1))}
  #cam.nextPractice{max-width:60px}
 }
+ .board {width:100%;min-width:0;background:linear-gradient(#112948,#061126);border:1px solid #5285a3;border-radius:18px;box-shadow:inset 0 1px #79ceff55,0 12px 35px #03091b88;padding:clamp(10px,2vmin,20px) clamp(12px,2vw,23px) 2px;text-align:left}
+ .board-head,.standing,.board-foot,#pilot-profile header,#pilot-profile form,[data-history] div {display:flex;align-items:center;justify-content:space-between;gap:6px}
+ .board-head strong {font-size:clamp(14px,2.2vw,22px);line-height:1.15}
+ .board-head span {color:#7cdef4;font:bold clamp(10px,1.4vw,13px) system-ui;letter-spacing:.06em;white-space:nowrap}
+ .board select {max-width:60%;background:#0d1f38;color:white;border:0;font:bold 15px system-ui}
+ [data-top],[data-history] {list-style:none;padding:0}
+ [data-top] {padding:6px 0;margin:10px 0;background:radial-gradient(circle,#ffae3117 1px,transparent 1.3px) 0 0 / 4px 4px,#080c16;border-radius:9px;box-shadow:inset 0 2px 9px #000;outline:1px solid #5f768c66}
+ [data-top] li {display:grid;grid-template-columns:13% 24% auto;align-items:center;padding:0 6%;color:#ffbd58;text-shadow:0 0 8px #ff730077;font:700 clamp(16px,3.25vmin,26px)/1.54 'Courier New',monospace}
+ [data-top] li b {letter-spacing:.15em}
+ [data-top] li span:last-child {text-align:right}
+ [data-top] li span:first-child {font-size:.73em;opacity:.8}
+ [data-top] li.empty {color:#816548;text-shadow:none}
+ [data-top] li.mine {background:#0b453e;color:#9affdf;text-shadow:none}
+ .standing {font-size:clamp(13px,1.75vw,17px);font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+ [data-rank] {color:#a1f7de}
+ .board button,#pilot-profile button {cursor:pointer;color:#94eaff;background:transparent;border:0;padding:0;min-height:42px;font:700 15px system-ui}
+ .board [data-refresh] {font:500 12px system-ui;color:#b6d9f2}
+ .board [data-refresh]::after {content:' ↻';font-size:16px}
+ #pilot-profile {background:#0b2040;color:white;border:1px solid #598cad;width:min(94vw,440px);padding:18px 20px;border-radius:18px;max-height:90dvh;overscroll-behavior:contain;font:15px/1.4 system-ui}
+ #pilot-profile::backdrop {background:#01091dd9}
+ #pilot-profile h2,#pilot-profile h3 {margin:0;color:#ffbf58}
+ #pilot-profile h3{font-size:16px;margin-top:20px}
+ #pilot-profile [data-dismiss] {font-size:30px;width:44px}
+ #pilot-profile p {color:#cbe6ff;font-size:14px}
+ #pilot-profile summary {cursor:pointer;color:#9be9ff;padding:12px 0}
+ #pilot-profile form {justify-content:start;gap:16px}
+ #pilot-profile input {width:100%;min-width:0;font:16px monospace;background:#06142c;color:white;border:1px solid #7095b2;padding:11px;border-radius:8px}
+ #pilot-profile [data-initials] {width:88px;text-transform:uppercase;letter-spacing:.33em;text-align:center;font-weight:700}
+ #pilot-profile form button {background:#ffbd53;color:#101a31;border-radius:22px;padding:0 18px;white-space:nowrap}
+ [data-history] li {padding:7px 0;border-top:1px solid #36506d}
+ [data-history] small {color:#adcae6}
+
+#intro{justify-content:space-between;gap:4vw;padding:3vh 5vw;overflow:auto;touch-action:pan-y;background:linear-gradient(90deg,#030916f2 1%,#06152c8c 32%,transparent 65%,#040a1680)}
+#intro *,dialog,dialog *,#modal *{touch-action:pan-y}
+#intro button,.links a{touch-action:manipulation}
+#hero{width:46%;max-width:470px;gap:clamp(10px,3vh,21px)}
+#hero h1{font-size:min(8vw,13.2vh,84px)}
+#hero .links{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px}
+#hero .links>*{color:#b2f0ff;background:none;box-shadow:none;font:650 clamp(12px,1.5vw,16px) system-ui;min-height:32px;display:inline-flex;align-items:center;padding:0}
+.board{max-width:355px;width:38%;background:linear-gradient(#142c4af7,#071327ef);box-shadow:inset 0 1px #79ceff55,0 12px 35px #03091b88}
+.board button,#pilot-profile button{box-shadow:none}
+#pilot-profile,#guide{color:white;max-height:92dvh;overflow-y:auto}
+#pilot-profile p,#guide p{max-width:100%;margin:10px 0;color:#cbe6ff;font-size:14px}
+#pilot-profile #privatePlay{width:100%;color:#b0fff1;margin-top:8px;border:1px solid #5bacb477}
+#pilot-profile [data-notice]{color:#84ffdb}
+#guide{width:min(94vw,450px);background:#0b2040;border:1px solid #598cad;border-radius:15px;padding:16px 22px}
+#guide::backdrop{background:#030c20de}
+#guide header{display:flex;align-items:center;justify-content:space-between}
+#guide h2,#guide b{color:#ffcc77}
+#guide small{color:#a2ddec}
+#record{color:#85ffde;font-weight:800}
+#score .score-case{font-size:calc(27px * var(--widthFactor,1))}
+#tally{width:min(96%,362px);font-size:15px}
+#tally .score-case{font-size:calc(clamp(24px,8vmin,35px) * var(--widthFactor,1))}
+#modal{justify-content:safe center}
+@media(max-width:740px){
+ #score .score-case{font-size:calc(22px * var(--widthFactor,1))}
+ #hero .row{gap:6px}#hero .row button{padding-inline:12px}
+}
+@media(max-width:610px){#score .score-case{font-size:calc(20px * var(--widthFactor,1))}}
+@media(max-width:415px){#score .score-case{font-size:calc(19px * var(--widthFactor,1))}}
+@media(max-width:358px){#score .score-case{font-size:calc(16px * var(--widthFactor,1))}}
+@media(orientation:landscape) and (max-height:540px){
+ .board{padding:8px 13px 0} [data-top]{margin:6px 0;padding:4px 0}
+ [data-top] li{font-size:clamp(16px,4.6dvh,22px);line-height:1.44}
+ .board button{min-height:36px}
+ #intro{padding-inline:max(3vw,env(safe-area-inset-left)) max(3vw,env(safe-area-inset-right))}
+ #intro #hero{width:51%;gap:2.7vh}#hero p{font-size:clamp(12px,1.8vw,17px)}
+}
+@media(max-aspect-ratio:1/1){
+ #intro{flex-direction:column;justify-content:safe center;align-items:center;padding:12px 0;gap:clamp(12px,3vh,24px);background:linear-gradient(#040e2699,#040a1644 40%,#05142df7)}
+ #intro #hero{width:96%;align-items:center;text-align:center;gap:1.4dvh;text-shadow:0 1px 5px #020c20,0 2px 10px #020c20}
+ #intro #hero p,#hero .links{background:#061329c9;border-radius:10px;padding:5px 9px}
+ #hero h1{font-size:min(12vw,6.1vh)}
+ #hero .links{justify-content:center}#hero .row button{padding:0 15px;font-size:15px}
+ .board{width:88%;max-width:390px}
+ [data-top] li{font-size:clamp(16px,4.6vw,24px)}
+}
+@media(max-height:370px){
+ #modal{gap:4px}#modal button{min-height:33px}#tally{line-height:1.25}
+ #modal p{font-size:12px}#hero .links{gap:2px 10px}
+ #intro #hero{gap:6px}#hero h1{font-size:12vh}
+ .board{padding:7px 10px 0} [data-top]{margin:5px 0;padding:3px 0}
+}
+
+
 </style></head>
 <body>
 <canvas id="world"></canvas><canvas id="glass"></canvas>
 <div id="intro"><div id="hero">
-<div class="label">Skyway &nbsp; / &nbsp; 3D preview</div>
+<div class="label">Skyway &nbsp; / &nbsp; Be the ball</div>
 <h1>PINBALL<b>PILOT</b></h1>
 <p id="lead">Loading the chrome table…</p>
 <div class="row" id="start" hidden><button class="primary" id="play">Enter the ball</button><button id="ride">Ride ramp</button></div>
-<a href="./">Play the original ↗</a>
-</div></div>
+<div class="links"><button id="help">How to play</button><a href="./classic.html">Close Encounters ↗</a><button data-install hidden>Install</button></div>
+<p data-help hidden></p>
+</div>
+<section class="board" aria-label="Online leaderboard">
+  <div class="board-head"><strong data-table-name></strong><select data-table-choice hidden aria-label="Choose table"></select>
+    <span>WORLD TOP 5</span></div>
+  <ol data-top></ol>
+  <div class="standing"><span data-best></span><span data-rank></span></div>
+  <div class="board-foot"><button data-pilot>Join board</button><button data-refresh title="Refresh rankings" aria-label="Refresh rankings">Checking…</button></div>
+</section>
+
+</div>
+<dialog id="pilot-profile" aria-labelledby="profile-heading">
+ <header><h2 id="profile-heading">My scores</h2><button aria-label="Close scores" data-dismiss>×</button></header>
+ <div data-member hidden>
+   <details><summary>My recovery code</summary>
+   <p>Keep this private. Enter it on another phone to use the same initials and online bests. Recovery works after your first score syncs.</p>
+   <input aria-label="Private recovery code" readonly data-code><button data-copy>Copy code</button></details>
+ </div>
+ <div data-guest>
+   <p>Join to share your best completed game on each table. Everyone can see your three letters and score. You can also keep playing privately.</p>
+   <form data-enroll><input data-initials placeholder="ABC" aria-label="Three letters" maxlength="3" autocapitalize="characters" autocomplete="off" required pattern="[a-zA-Z]{3}"><button>Join board</button></form>
+   <button id="privatePlay" hidden>Play privately</button><details><summary>Restore a pilot</summary>
+    <form data-recover><input data-secret type="password" autocomplete="off" placeholder="Recovery code" aria-label="Recovery code" required><button>Restore</button></form>
+   </details>
+ </div>
+ <p role="status" data-notice></p>
+ <h3 data-history-title></h3><ol data-history></ol>
+ <p>Your top ten stay in this browser. Chase and Ride ramp are practice only.</p>
+</dialog>
+
+
+<dialog id="guide"><header><h2>Skyway</h2><button aria-label="Close guide" id="closeHelp">×</button></header>
+<p>Tap left for the purple flippers, right for orange. Use the lines near the flippers to time your shots. Pause to take a break.</p>
+<p><b>Skyway · 1,500</b> Aim between the gold rails at either entrance. Carry enough speed to clear the crest and come out the other side. Weak shots roll back.</p>
+<p><b>UFO · 2,000</b> Find the alien under the green beam. The clown pays 1,000. Light all six side targets for an extra 2,000. Each remaining light pays 100 when you drain.</p>
+<p><b>High scores</b> Finish three balls, plus the extra ball if the final two digits match the draw. Table view is free. Switching to Chase or taking the Ride ramp shortcut makes the game practice only.</p>
+<small>Pinball Pilot · v0.2.0</small></dialog>
 <div id="hud" hidden><div id="top"><div id="score"><small id="ballNo">Ball 1</small><span id="points">0</span><div id="bank" role="img" aria-label="0 of 6 targets"><div id="leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="targetCount">0/6</span><span id="sets">Sets 0</span></div></div>
 <button id="skip" hidden>Skip entry</button><button id="cam">View</button><button id="retry">Ramp</button><button id="pause">Pause</button></div>
 <button id="backIn" hidden>Back to seat</button><div id="message"></div><div id="paddles"><button id="left">Left</button><button id="right">Right</button></div></div>
-<div id="modal" hidden><span class="label" id="roundType">Skyway · 3D preview</span><h2 id="headline">Paused</h2>
+<div id="modal" hidden><span class="label" id="roundType">Skyway · 3D</span><h2 id="headline">Paused</h2>
 <section id="tally" hidden>
  <div><span id="ballName">Ball points</span><b id="baseScore"></b></div>
  <div><span id="remaining"></span><b id="bankBonus"></b></div>
  <div class="sum"><span>Game total</span><strong id="sum"></strong></div>
 </section>
 <p id="hint">Left flips both purple paddles. Right flips orange. Shoot up the gold arrows for the ramp.</p>
+<p id="record" data-record hidden></p>
 <div class="row"><button id="resume" class="primary">Continue</button><button id="over">Overview</button><button id="home">Home</button></div>
-<div class="row"><button data-sound>Sound</button><button data-roll>Roll</button></div></div>
+<div class="row"><button data-sound>Sound</button><button data-roll>Roll</button><button id="myScores" hidden>My scores</button></div></div>
 <div id="stats" hidden></div>
+<script>(() => {
+  if (!['https:', 'http:'].includes(location.protocol)) return;
+  const button=document.querySelector('[data-install]');
+  const help=document.querySelector('[data-help]');
+  const appMode=matchMedia('(display-mode: standalone)');
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let promptEvent,installed=false;
+  function refresh(){
+    button.hidden=installed||appMode.matches||navigator.standalone===true||!window.isSecureContext||(!promptEvent&&!ios&&!/Android/.test(navigator.userAgent));
+    if(button.hidden)help.hidden=true;
+  }
+  addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;help.hidden=true;refresh();});
+  addEventListener('appinstalled',()=>{installed=true;promptEvent=null;refresh();});
+  appMode.addEventListener('change',refresh);
+  button.addEventListener('click',async()=>{
+    if(promptEvent){
+      const event=promptEvent;promptEvent=null;
+      try {await event.prompt();await event.userChoice;refresh();return;} catch {}
+    }
+    help.textContent=ios?'In Safari, tap Share, then Add to Home Screen.':'In Chrome, open the ⋮ menu, then Add to Home screen and Install.';
+    help.hidden=!help.hidden;
+  });
+  refresh();
+  if('serviceWorker' in navigator && window.isSecureContext){
+    navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{console.warn('Offline play unavailable for this visit.');});
+  }
+})();
+</script>
 <script>
+document.getElementById('help').onclick=()=>document.getElementById('guide').showModal();
+document.getElementById('closeHelp').onclick=()=>document.getElementById('guide').close();
 window.onerror=()=>{document.getElementById('lead').textContent='Couldn’t open 3D. Try Chrome with hardware acceleration, or play the original below.';};
 </script><script type="module">/*
 The MIT License
@@ -764,7 +920,7 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
   }
  }
  function step(){
-  if(s.drained)return;const dt=TABLE.step,previous={x:s.x,y:s.y};s.t+=dt;
+  if(s.drained)return;const dt=TABLE.step,previous={x:s.x,y:s.y,z:s.z||0};s.t+=dt;
   while(cursor<inputs.length&&inputs[cursor].t<=s.t+1e-10){const e=inputs[cursor++];for(const p of s.paddles)if(p.side===e.side)p.held=e.down;}
   for(const p of s.paddles){const rest=p.rest??TABLE.rest,up=p.side<0?TABLE.raised:Math.PI-TABLE.raised,down=p.side<0?rest:Math.PI-rest,target=p.held?up:down,change=clamp(target-p.angle,-(TABLE.raised-rest)/(.35*rate)*dt,(TABLE.raised-rest)/(.35*rate)*dt);p.angle+=change;p.omega=change/dt;}
   if(s.capture)updateCup();
@@ -797,7 +953,7 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
    const restitution=c.kind==='wall'?.82:c.kind==='slingshot'?.88:.92;
    s.vx-=(1+restitution)*before*nx;s.vy-=(1+restitution)*before*ny;
    if(c.kind==='bumper'){
-    const kick=(c.y>13?Math.max(1,5+.92*before):1)*(s.bumperPower?.[c.tone]??1);
+    const kick=popKick(s,c,nx,ny,before);
     s.vx+=nx*kick;s.vy+=ny*kick;s.bumperHits++;
    }
    // A slow ball on the flat back of the stand-up needs a lateral release.
@@ -819,7 +975,7 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
  }
  function finishStep(dt,previous){
   s.yaw+=clamp((s.travelYaw-s.yaw)*(1-Math.exp(-dt/(.22*rate))),-Math.PI/2/rate*dt,Math.PI/2/rate*dt);
-  const distance=Math.hypot(s.x-previous.x,s.y-previous.y)*TABLE.scale;if(distance>0){const ax=-(s.y-previous.y),ay=s.x-previous.x,length=Math.hypot(ax,ay),half=distance/.23*.045/2,q=[ax/length*Math.sin(half),ay/length*Math.sin(half),0,Math.cos(half)],next=qmul(q,s.orientation),norm=Math.hypot(...next);s.orientation=next.map(v=>v/norm);s.distanceTravelled+=distance;}
+  rollShell(s,previous);
   // Below the flippers is a lost ball, not a second walled playfield in which
   // the player has no controls. End before the decorative bottom rail rebounds it.
   if(!s.guided&&s.y<1.65){s.drained=true;s.phase='drained';events.push({t:s.t,kind:'drain'});}
@@ -1569,40 +1725,96 @@ for(const end of rampEnds){
  }
  end.toe=track[index];
 }
-function enterRamp(s,prev,events){
- if(s.y<5.9||s.y>6.7)return;
- for(const {toe,dir} of rampEnds){
-   const {p,n,t}=toe;
-   const from=((prev.x-p.x)*t.x+(prev.y-p.y)*t.y)*dir;
-   const to=((s.x-p.x)*t.x+(s.y-p.y)*t.y)*dir;
-   if(from>1e-9||to<0||to<=from)continue;
-   const u=-from/(to-from);
-   const x=(mix(prev.x,s.x,u)-p.x)*n.x+(mix(prev.y,s.y,u)-p.y)*n.y;
-   if(Math.abs(x)>.49)continue;
-   s.ramp={dir,d:dir===1?0:rampLength,v:clamp(Math.hypot(s.vx,s.vy),8,14),x:clamp(x,-.41,.41)};
-   s.phase='skyway';s.z=0;events.push({kind:'boost',t:s.t});return;
- }
-}
-function stepRamp(s,dt,events){
- const r=s.ramp,start=at(r.d),dir=r.dir;
- r.v=clamp(r.v-dt*(dir*(5.5*start.t.z+1.7*start.t.y)+.3),6.8,14);
- r.d=clamp(r.d+dir*r.v*dt,0,rampLength);
- const row=at(r.d),run=dir===1?r.d:rampLength-r.d,p=edge(row,r.x*Math.exp(-run*2));
- s.x=p.x;s.y=p.y;s.z=p.z;s.vx=row.t.x*r.v*dir;s.vy=row.t.y*r.v*dir;
- s.travelYaw=advanceHeading(s.travelYaw,s.vx,s.vy);
- if(run>=rampLength){
-   s.z=0;s.ramp=null;s.phase='table';s.score+=1500;
-   s.lastAward={t:s.t,label:'Skyway',points:1500,tone:'gold'};
-   events.push({kind:'score',t:s.t,points:1500,total:s.score,label:'Skyway'});
- }
-}
 const game=createTableGame(colliders,{rate,recordTrace:false});
+// The coil acts outwards. Keep the tangential velocity of glancing shots.
+// Taper the extra energy on already fast shots so successive pops stay playable.
+const popFloor=7, chaseRadius=.178;
+function popKick(s,c,nx,ny,before){
+ const across=s.vx*ny-s.vy*nx;
+ const incoming=Math.hypot(before,across);
+ const target=clamp(incoming*1.25,popFloor,16);
+ const outward=Math.sqrt(Math.max(0,target*target-across*across));
+ const passive=-.92*before;
+ const powered=Math.max(outward-passive,1)*(s.bumperPower?.[c.tone]??1);
+ return Math.max(powered,Math.sqrt(Math.max(0,popFloor*popFloor-across*across))-passive);
+}
 // Sample once per ball. The physics fixture is restored on seek, so a
 // replay, pause, camera change or second hit never rerolls the settings.
 function launchSettings(random=Math.random){
  const launchScale=1+.07*random();
  const power=()=>.98+.04*random();
  return {launchScale,bumperPower:{gold:power(),cyan:power(),purple:power(),rail:power()}};
+}
+
+
+// Signed velocity along and across a curved channel. Project the rolling
+// acceleration onto the local surface. The side rails alone steer the ball.
+function enterRamp(s,prev,events){
+ if(s.y<5.9||s.y>6.7)return;
+ for(const {toe,dir} of rampEnds){
+   const {p,n,t}=toe;
+   const from=((prev.x-p.x)*t.x+(prev.y-p.y)*t.y)*dir;
+   const to=((s.x-p.x)*t.x+(s.y-p.y)*t.y)*dir;
+   if(from>0||to<=0||to<=from)continue;
+   const u=-from/(to-from);
+   const x=(mix(prev.x,s.x,u)-p.x)*n.x+(mix(prev.y,s.y,u)-p.y)*n.y;
+   const v=s.vx*t.x+s.vy*t.y;
+   if(Math.abs(x)>.49-TABLE.radius+.001||v*dir<=0)continue;
+   const d=dir===1?0:rampLength;
+   s.ramp={entry:dir,dir,d,v,side:s.vx*n.x+s.vy*n.y,x};
+   s.phase='skyway';s.z=0;
+   stepRamp(s,(1-u)*TABLE.step,events);
+   return;
+ }
+}
+function stepRamp(s,dt,events){
+ const r=s.ramp,start=at(r.d);
+ const v=new V(s.vx,s.vy,s.vz||0);
+ const gravity=new V(0,-TABLE.gravity,-24);
+ v.addScaledVector(gravity,dt);
+ const along=v.dot(start.t),across=v.dot(start.n);
+ // Offset paths have different arc lengths on the bends.
+ const span=.025,lo=Math.max(0,r.d-span),hi=Math.min(rampLength,r.d+span);
+ const lengthFactor=clamp(1+r.x*at(hi).n.sub(at(lo).n).dot(start.t)/(hi-lo),.55,1.5);
+ r.d=clamp(r.d+along*dt/lengthFactor,0,rampLength);
+ r.x+=across*dt;
+ const row=at(r.d);
+ r.v=v.dot(row.t);r.side=v.dot(row.n);
+ const edgeLimit=.48-chaseRadius+.125*clamp(1-Math.min(r.d,rampLength-r.d)/.8);
+ if(Math.abs(r.x)>edgeLimit){
+   const side=Math.sign(r.x);
+   r.x=side*edgeLimit;
+   if(r.side*side>0)r.side*=-.63;
+ }
+ r.dir=Math.sign(r.v)||r.dir;
+ const point=edge(row,r.x);
+ s.x=point.x;s.y=point.y;s.z=point.z;
+ s.vx=row.t.x*r.v+row.n.x*r.side;s.vy=row.t.y*r.v+row.n.y*r.side;s.vz=row.t.z*r.v;
+ s.travelYaw=advanceHeading(s.travelYaw,s.vx,s.vy);
+ if((r.d===0&&r.v<0)||(r.d===rampLength&&r.v>0)){
+   const crossed=r.dir===r.entry;
+   s.z=0;s.vz=0;s.ramp=null;s.phase='table';
+   if(crossed){
+     s.score+=1500;
+     s.lastAward={t:s.t,label:'Skyway',points:1500,tone:'gold'};
+     events.push({kind:'score',t:s.t,points:1500,total:s.score,label:'Skyway'});
+   }else s.returnedAt=s.t;
+ }
+}
+// No slip. Rotate about surface normal cross displacement, including slope.
+// Attitude is independent of the lagging camera and the weighted seat.
+function rollShell(s,previous){
+ const delta=new V(s.x-previous.x,s.y-previous.y,(s.z||0)-previous.z);
+ const distance=delta.length();
+ if(distance<1e-10)return;
+ const row=s.ramp?at(s.ramp.d):null;
+ const normal=row?row.n.cross(row.t).normalize():new V(0,0,1);
+ const axis=normal.cross(delta).normalize(),half=distance/(2*chaseRadius);
+ const k=Math.sin(half),q=[axis.x*k,axis.y*k,axis.z*k,Math.cos(half)];
+ const [a,b,c,d]=q,[x,y,z,w]=s.orientation;
+ const out=[d*x+a*w+b*z-c*y,d*y-a*z+b*w+c*x,d*z+a*y-b*x+c*w,d*w-a*x-b*y-c*z];
+ const len=Math.hypot(...out);s.orientation=out.map(x=>x/len);
+ s.distanceTravelled+=distance*TABLE.scale;
 }
 
 const $=id=>document.getElementById(id),world=$('world'),glass=$('glass'),ctx=glass.getContext('2d');
@@ -1703,8 +1915,10 @@ const boardArt=texture(1024,2560,(g,w,h)=>{
    const y=[3.34,2.74,2.54][i],c=['#41acff','#34ffe9','#ffc554'][i];
    for(const side of [-1,1])path([[side*.08,y],[side*2.12,y]],c,.045);
  }
- text('SKYWAY',0,5.05,.44,'#ffd87c');text('1 5 0 0',0,4.54,.34,'#e8fafa');
  for(const {toe,dir} of rampEnds){
+   const aim=toe.p.clone().addScaledVector(toe.t,-1.25*dir);
+   g.save();g.translate(aim.x,aim.y);g.rotate(-Math.atan2(toe.t.x*dir,toe.t.y*dir));
+   text('SKYWAY',0,0,.32,'#ffd87c');text('+1,500',0,-.37,.31,'#e8fafa');g.restore();
    for(let i=0;i<3;i++){
      const arrow=x=>{const q=edge(toe,x).addScaledVector(toe.t,dir*(-.92+i*.31+(x?0:.21)));return [q.x,q.y];};
      path([arrow(-.35),arrow(0),arrow(.35)],'#ffd030',.1);
@@ -1740,15 +1954,21 @@ for(const c of colliders){
  }
  if(kind==='post'||kind==='bumper'){
    const h=kind==='post'?.39:.77;
-   disk(x,y,.1,r,.2,navy);disk(x,y,h*.54,r*.92,h*.8,col);
-   ring(x,y,.15,r*.97,.04,col);ring(x,y,h*.68,r*.94,.045,black);
+   // The outer edge of the waist meets the visible chrome ball at the
+   // solver's exact centre distance. Only the cap overhangs that contact.
+   const waist=kind==='bumper'?r+TABLE.radius-chaseRadius:r;
+   disk(x,y,.1,waist,.2,navy);disk(x,y,h*.54,waist*.94,h*.8,col);
+   ring(x,y,.15,waist-.04,.04,col);ring(x,y,h*.68,r*.94,.045,black);
    disk(x,y,h*.83,r*.99,h*.33,'#7299b9',r*.85);
    ring(x,y,h,r*.82,.035,ice);
    if(kind==='post')continue;
-   ring(x,y,.32,r*.96,.036,ice);ring(x,y,.42,r*.96,.031,col);
+   const striker=[];
+   ring(x,y,.37,waist-.023,.034,ice,striker);
+   ring(x,y,.425,waist-.023,.029,col,striker);
+   const kicker=merge(striker);
    disk(x,y,h,r*.85,.07,navy);
    const m=add(new T.SphereGeometry(r*.73,28,12),neon(col));m.position.set(x,y,h+.04);m.scale.z=.2;
-   bumperLights.set(c.id,{m,normal:m.material});
+   bumperLights.set(c.id,{m,normal:m.material,kicker,litAt:-Infinity});
    ring(x,y,h+.15,r*.46,.026,ice);disk(x,y,h+.155,r*.25,.035,navy);
    orb(x,y,h+.19,.09,ice,[1,1,.48]);
  }
@@ -2222,7 +2442,7 @@ function clearVisualEdges(v,r,s){
    if(d>.0001&&d<pad){v.x+=x*(pad-d)/d;v.y+=y*(pad-d)/d;}
  }
  for(const c of colliders){
-   if(c.kind==='saucer'||c.kind==='launch-gate'&&!s.gateClosed)continue;
+   if(c.kind==='bumper'||c.kind==='saucer'||c.kind==='launch-gate'&&!s.gateClosed)continue;
    if(c.type==='circle')cushion(c.x,c.y,c.x,c.y,r+c.r);
    else cushion(...c.a,...c.b,r+(c.kind.startsWith('ramp')?.028:.04));
  }
@@ -2237,13 +2457,14 @@ function drawScene(s,mode,elapsed,now){
  const intro=mode==='intro',zoom=mode==='entry',outside=mode!=='cockpit';
  // Keep the cockpit, contact solver and shell scale independent from the
  // more legible outside model. Reserve enough overhead room at the ramp base.
- const radius=intro?.34:mode==='overview'?.195:mode==='chase'?.178:zoom?.137+.041*(1-easeInOut(.62,1.50,elapsed)):.137;
+ const radius=intro?.34:mode==='overview'?.195:mode==='chase'?chaseRadius:zoom?.137+.041*(1-easeInOut(.62,1.50,elapsed)):.137;
  const yaw=s.yaw,fwd=new V(Math.sin(yaw),Math.cos(yaw),0);
  const row=s.ramp?at(s.ramp.d):null;
  const centre=new V(x,y,z+radius);
  if((mode==='overview'||mode==='chase')&&!s.ramp&&!s.capture)clearVisualEdges(centre,radius,s);
  const surface=intro?at(4.1+Math.sin(elapsed*.41)*.82):row;
- if(intro){centre.copy(surface.p);centre.z+=radius;}else if(row&&outside){centre.addScaledVector(row.n,-clamp(s.ramp.x,-.41,.41)*Math.exp(-Math.min(s.ramp.d,rampLength-s.ramp.d)*2)*.34);}
+ if(intro){centre.copy(surface.p);centre.z+=radius;}
+ ball.quaternion.fromArray(s.orientation);
  ball.scale.setScalar(radius);ball.position.copy(centre);
  shade.position.copy(centre);shade.position.z+=.016-radius;shade.scale.setScalar(radius*3.45);
  shade.quaternion.setFromUnitVectors(up,surface?surface.n.clone().cross(surface.t).normalize():up);
@@ -2251,19 +2472,30 @@ function drawScene(s,mode,elapsed,now){
  plunger.scale.y=zoom?.845-.075*easeInOut(7.15,8.32,elapsed):s.t<.05?1.063:1;
  for(let i=0;i<paddles.length;i++)paddles[i].rotation.z=s.paddles[i].angle;
  for(let i=0;i<lamps.length;i++)lamps[i].material.color.set(s.targetMask&(1<<i)?ice:i<3?C.gold:C.cyan);
- const last=game.events.findLast(e=>e.kind==='collision'&&s.t-e.t<rate*.24);
- for(const [id,item]of bumperLights)item.m.material=id===last?.id?white:item.normal;
+ for(const item of bumperLights.values())item.litAt=-Infinity;
+ for(let j=game.events.length-1;j>=0;j--){
+   const e=game.events[j];if(s.t-e.t>rate*.20)break;
+   if(e.obstacle==='bumper'&&e.t<=s.t){
+     const item=bumperLights.get(e.id);item.litAt=Math.max(item.litAt,e.t);
+   }
+ }
+ for(const item of bumperLights.values()){
+   const age=(s.t-item.litAt)/rate;
+   item.m.material=age<.16?white:item.normal;
+   item.kicker.position.z=age<.16?-.128*easeInOut(0,.028,age)*(1-easeInOut(.042,.16,age)):0;
+ }
  if(intro){
    const a=elapsed*.19;
    nozzle.set(centre.x+1.24+Math.sin(a)*.46,centre.y-(vertical?2.18:2.03),centre.z+(vertical?1.76:1.33));
-   focus.copy(centre).add(new V(vertical?.24:-.98,vertical?-.85:.38,vertical?-.81:0));
+   focus.copy(centre).add(new V(vertical?.28:-.29,vertical?-.52:.18,vertical?-1.03:-.17));
    cameraAt(nozzle,focus,vertical?58:77);
  }else if(mode==='overview'){
    cameraAt(new V(0,vertical?-1:6,vertical?23:26.7),new V(0,12,0),vertical?33:2*Math.atan(Math.tan(.441)*camera.aspect)*180/Math.PI);
  }else if(zoom){
    boardCamera(centre,elapsed,vertical);
  }else if(mode==='chase'){
-   const dir=row?row.t.clone().multiplyScalar(s.ramp.dir):fwd.clone();
+   const dir=fwd.clone();
+   if(row)dir.z=row.t.z*(dir.x*row.t.x+dir.y*row.t.y);
    nozzle.copy(centre).addScaledVector(dir,vertical?-2.3:-1.64);
    nozzle.z=Math.max(centre.z+.96,nozzle.z+1.09);
    focus.copy(centre).addScaledVector(dir,.41);focus.z+=.006;
@@ -2283,7 +2515,7 @@ function drawScene(s,mode,elapsed,now){
    cameraAt(nozzle,focus,vertical?68:86);
  }else{
    nozzle.copy(centre);nozzle.z+=.042;
-   focus.copy(nozzle).add(fwd);focus.z+=(row?row.t.z*s.ramp.dir:0)-.074;
+   focus.copy(nozzle).add(fwd);focus.z+=(row?row.t.z*(fwd.x*row.t.x+fwd.y*row.t.y):0)-.074;
    cameraAt(nozzle,focus,vertical?83:113);
  }
  camera.near=zoom?.002:.022;camera.updateProjectionMatrix();
@@ -2396,6 +2628,142 @@ const showPoints=splitFlaps($('points')),showTotal=splitFlaps($('sum'));
 showPoints(0);
 
 
+function skywayBoard(){
+  const layout={id:'skyway-v1',title:'Skyway'},format=pointsText,titleScreen=$('intro');
+  const endpoint='https://script.google.com/macros/s/AKfycbz0IXw3uqrjfzrkJLgQLr7lp-PhuSCuxX30FfAArsfc_CnrA-eoIxkCZV1C192wu6HCAQ/exec';
+  const find=id=>document.querySelector('[data-'+id+']');
+  const panel=document.querySelector('#pilot-profile');
+  const table=layout.id, prefix='pinball-pilot:board-v1:',slot=prefix+table;
+  find('table-name').textContent=layout.title;
+  let temporary=false;
+  function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
+  function store(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{temporary=true;return false;}}
+  let pilot=read(prefix+'pilot',null);
+  let games=read(slot+':games',[]),board=read(slot+':snapshot',{top:[],best:0,rank:0});
+  let busy=false,again=false,status='Checking…',lastCheck=0;
+  const best=()=>Math.max(games[0]?.total||0,board.best);
+  const pending=()=>!!pilot&&(games[0]?.total||0)>board.best;
+  function paint(){
+    const rows=find('top');rows.replaceChildren();
+    for(let i=0;i<5;i++){
+      const row=document.createElement('li'),item=board.top[i];
+      row.className=!item?'empty':board.rank===i+1?'mine':'';
+      for(const [tag,text] of [['span',i+1],['b',item?.name||'---'],['span',item?format(item.total):'—']]){
+        const el=document.createElement(tag);el.textContent=text;row.append(el);
+      }
+      rows.append(row);
+    }
+    find('best').textContent='My best  '+(best()?format(best()):'—');
+    find('rank').textContent=pending()?'Pending':board.rank?'Rank #'+board.rank:'Unranked';
+    find('pilot').textContent=pilot?pilot.name+' · My scores':games.length?'My scores · Join':'Enter initials';
+    find('refresh').textContent=temporary?'Unsaved':status;
+    if(panel.open)showProfile();
+  }
+  function showProfile(){
+    document.querySelector('#profile-heading').textContent=pilot?pilot.name+' · My scores':'My scores';
+    find('guest').hidden=!!pilot;find('member').hidden=!pilot;
+    find('code').value=pilot?.key.match(/.{4}/g).join('-')||'';
+    find('history-title').textContent=layout.title+' · My top 10';
+    const list=find('history');list.replaceChildren();
+    if(!games.length)list.textContent='Finish a game to set your first score.';
+    for(const game of games){
+      const li=document.createElement('li'),head=document.createElement('div'),points=document.createElement('strong'),detail=document.createElement('small');
+      head.textContent=new Date(game.at).toLocaleDateString();
+      points.textContent=format(game.total);head.append(points);
+      detail.textContent=game.balls.map((x,i)=>(i===3?'Extra ':'')+format(x)).join(' + ');
+      li.append(head,detail);list.append(li);
+    }
+  }
+  async function request(body){
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+    try{
+      const response=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+        body:JSON.stringify({table,...body}),signal:controller.signal});
+      const result=await response.json();
+      if(!response.ok||result.table!==table||!Array.isArray(result.top)||!Number.isSafeInteger(result.best))throw Error();
+      return result;
+    }finally{clearTimeout(timeout);}
+  }
+  async function sync(){
+    if(busy){again=true;return;}
+    if(!navigator.onLine){status='Offline';paint();return;}
+    busy=true;lastCheck=Date.now();
+    const who=pilot,game=pending()?games[0]:null;
+    status=game?'Sending…':'Checking…';paint();
+    try{
+      const result=await request(game?{action:'submit',...who,balls:game.balls,draw:game.draw,practice:false}:{action:'board',key:who?.key});
+      if(who!==pilot){again=true;return;}
+      board=result;store(slot+':snapshot',board);status=board.top.length?'Online':'No scores yet';
+    }catch{status=navigator.onLine?'Retry':'Offline';}
+    finally{busy=false;paint();if(again){again=false;sync();}}
+  }
+  let starting=false;
+  function profile(start=false){
+    starting=start===true;
+    $('privatePlay').hidden=!starting;
+    find('initials').placeholder='ABC';
+    find('notice').textContent='';showProfile();panel.showModal();panel.scrollTop=0;
+    if(Date.now()-lastCheck>30000)sync();
+  }
+  find('pilot').onclick=()=>profile();
+  $('myScores').onclick=()=>profile();
+  $('privatePlay').onclick=()=>{store(slot+':private',true);panel.close();begin(false);};
+  find('dismiss').onclick=()=>panel.close();
+  panel.onclose=()=>{find('secret').value='';find('code').value='';panel.querySelectorAll('details').forEach(d=>d.open=false);};
+  find('refresh').onclick=sync;
+  find('copy').onclick=async()=>{
+    try{await navigator.clipboard.writeText(find('code').value);find('notice').textContent='Copied. Store your code privately.';}
+    catch{find('code').select();find('notice').textContent='Select and copy your code.';}
+  };
+  function activate(who){
+    if(!store(prefix+'pilot',who)){find('notice').textContent='Allow storage to save your pilot on this device.';return;}
+    pilot=who;find('notice').textContent='Joined as '+pilot.name+'. Your best scores sync automatically.';
+    showProfile();sync();
+    if(starting){panel.close();begin(false);}
+  }
+  find('enroll').onsubmit=e=>{
+    e.preventDefault();
+    if(pilot||find('recover').querySelector('button').disabled)return;
+    const name=find('initials').value.toUpperCase();
+    if(!/^[A-Z]{3}$/.test(name))return;
+    const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+    activate({name,key});
+  };
+  find('recover').onsubmit=async e=>{
+    e.preventDefault();
+    const key=find('secret').value.toLowerCase().replace(/[-\s]/g,''),notice=find('notice'),button=find('recover').querySelector('button');
+    if(pilot||button.disabled)return;
+    if(!/^[a-f0-9]{32}$/.test(key)){notice.textContent='Check your recovery code.';return;}
+    button.disabled=true;notice.textContent='Looking up your pilot…';
+    try{
+      const result=await request({action:'board',key});
+      if(!panel.open||pilot||key!==find('secret').value.toLowerCase().replace(/[-\s]/g,''))return;
+      if(!result.name){notice.textContent='Code not found. Sync a score on your first phone first.';return;}
+      if(games.length&&!confirm('Share your best saved games on this device as '+result.name+'?'))return;
+      find('secret').value='';activate({name:result.name,key});
+    }catch{notice.textContent='Could not restore. Check your connection and try again.';}
+    finally{button.disabled=false;}
+  };
+  window.addEventListener('online',sync);
+  window.addEventListener('offline',()=>{status='Offline';paint();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(pending()||(!titleScreen.hidden&&Date.now()-lastCheck>30000)))sync();});
+  paint();sync();
+  return {panel,play(){
+    if(pilot||read(slot+':private',false))begin(false);
+    else profile(true);
+  },finish(balls,draw,practice){
+    const total=balls.reduce((v,x)=>v+x,0),record=find('record');
+    record.hidden=false;
+    if(practice){record.textContent='Practice · Score not saved';return;}
+    const improved=total>best();
+    games=[...games,{total,balls,draw,at:Date.now()}].sort((a,b)=>b.total-a.total).slice(0,10);
+    store(slot+':games',games);
+    record.textContent=(improved?'New personal best!':'My best · '+format(best()))+(temporary?' · Unsaved':pilot?'':' · Saved here');
+    if(improved)sound.play('bell',.2,0,1.5,.85);
+    paint();if(pilot)sync();
+  }};
+}
+
 const sound=createCabinet(classifyImpact,document.querySelectorAll('[data-sound]'));
 let state='intro',view='cockpit',timer=0,round=1,prior=0,shortcut=false,pausedFrom='',lastFrame=0,drawTime=0,since=0,frames=0,active=true,previous='',extra=false,clock=0;
 let practice=false,priorSets=0,lastTargets='',showBankUntil=0,bankFlash=-1;
@@ -2416,11 +2784,12 @@ function targetDisplay(s){
 }
 const modes=['chase','cockpit','overview'],label={cockpit:'Cockpit',chase:'Chase',overview:'Table'};
 function controls(){
+ if(state!=='end')$('record').hidden=$('myScores').hidden=true;
  const home=state==='intro',modal=state==='paused'||state==='end';
  $('intro').hidden=!home;$('hud').hidden=home||modal;$('modal').hidden=!modal;
  $('tally').hidden=state!=='end';$('cam').textContent=label[view]+' ↻';
  $('ballNo').classList.toggle('practice',practice);
- $('roundType').textContent=practice?'Skyway · Practice':'Skyway · 3D preview';
+ $('roundType').textContent=practice?'Skyway · Practice':'Skyway · 3D';
  $('cam').classList.toggle('nextPractice',view==='overview'&&!practice);
  if(view==='overview'&&!practice)$('cam').textContent='Chase · Practice';
  $('cam').title=view==='overview'?'Switch to Chase · Practice':view==='chase'?'Switch to cockpit':'Switch to table';
@@ -2429,14 +2798,14 @@ function controls(){
  $('hud').classList.toggle('boarding',state==='entry');
  $('skip').hidden=state!=='entry';$('stats').hidden=home||modal||state==='entry';
  $('backIn').hidden=view!=='overview'||state!=='play';
- if(home)$('lead').textContent='Enter the cockpit for three balls. Chase view and ramp rides are practice only.';
+ if(home)$('lead').textContent='Three balls in the cockpit. Chase and Ride ramp are practice only.';
 }
 function change(s){clearTimeout(bonusTimer);state=s;timer=0;clock=0;controls();active=true;since=0;}
 function begin(ramp,reset=true){
  const repeatRamp=shortcut;
  sound.unlock();sound.stop();shortcut=ramp;
- game.fixture(ramp?{x:0,y:4.5,vx:0,vy:10.7,yaw:0,travelYaw:0,guided:false,gateClosed:true,phase:'table'}:launchSettings());
- showBankUntil=0;bankFlash=0;if(reset){practice=ramp;prior=0;round=1;extra=false;priorSets=0;}targetDisplay(game.state);
+ game.fixture(ramp?{x:0,y:5.85,vx:0,vy:21,yaw:0,travelYaw:0,guided:false,gateClosed:true,phase:'table'}:launchSettings());
+ showBankUntil=0;bankFlash=0;if(reset){practice=ramp;prior=0;round=1;extra=false;priorSets=0;ballTotals=[];matchDraw=null;}targetDisplay(game.state);
  showPoints(prior,true);
  if(ramp){
   if(state==='intro'||!repeatRamp)view='chase';change('play');
@@ -2453,6 +2822,8 @@ function switchView(){
 }
 let endScore=0,bonusTimer;
 const pointsText=n=>n.toLocaleString('en-US');
+let ballTotals=[],matchDraw=null;
+const board=skywayBoard();
 function finish(){
  if(state!=='play')return;
  sound.stop();
@@ -2462,10 +2833,14 @@ function finish(){
  let match='';
  if(!shortcut&&round===3){
    const draw=Math.floor(Math.random()*10)*10;
+   matchDraw=draw;
    extra=draw===endScore%100;
    match=' · '+String(endScore%100).padStart(2,'0')+' vs '+String(draw).padStart(2,'0')+(extra?' · Match!':' · No match');
  }
  const more=!shortcut&&(round<3||(round===3&&extra));
+ ballTotals[round-1]=endScore-prior;
+ $('record').hidden=more;$('myScores').hidden=more;
+ if(!more)board.finish(ballTotals.slice(),matchDraw,practice||shortcut);
  sound.finish(extra&&round===3);
  $('headline').textContent=shortcut?'Ramp run':more?(extra?'Extra ball!':'Ball '+round+' complete'):'Game over';
  $('ballName').textContent=shortcut?'Ramp run':round===4?'Extra ball':'Ball '+round;
@@ -2495,7 +2870,7 @@ function pause(){
  if(!['entry','play'].includes(state))return;
  release();sound.stop();pausedFrom=state;state='paused';controls();active=true;
  $('headline').textContent='Paused';$('resume').textContent='Continue';$('over').textContent=pausedFrom==='entry'?'Skip entry':'Overview';
- $('hint').textContent='Left flips purple. Right flips orange. Follow the gold arrows onto the ramp. All six targets pay 2,000 immediately. Each target still lit at the end of a ball pays 100.';
+ $('hint').textContent='Left flips purple. Right flips orange. Shoot hard up either gold entrance and exit the other end for 1,500. Light all six for 2,000. Each remaining light pays 100.';
 }
 $('resume').onclick=()=>{
  if(state==='end'){
@@ -2506,7 +2881,7 @@ $('resume').onclick=()=>{
 };
 $('home').onclick=()=>{game.reset();sound.stop();change('intro');};
 $('over').onclick=()=>{if(state==='end')begin(true);else if(pausedFrom==='entry'){$('resume').click();$('skip').click();}else{view='overview';$('resume').click();}};
-$('play').onclick=()=>begin(false);$('ride').onclick=()=>begin(true);
+$('play').onclick=()=>board.play();$('ride').onclick=()=>begin(true);
 $('skip').onclick=()=>{if(state==='entry'){timer=Math.max(timer,7.09);$('skip').hidden=true;}};
 $('backIn').onclick=()=>{view='cockpit';controls();};
 $('pause').onclick=pause;$('cam').onclick=switchView;
@@ -2518,7 +2893,7 @@ for(const [name,side]of [['left',1],['right',-1]]){
 }
 const keySide=e=>['KeyA','ArrowLeft'].includes(e.code)?1:['KeyD','ArrowRight'].includes(e.code)?-1:0;
 addEventListener('keydown',e=>{
- if(e.repeat)return;
+ if(e.repeat||board.panel.open||$('guide').open)return;
  if(keySide(e))hold(keySide(e),true);
  else if(e.code==='KeyC'&&state==='play')switchView();
  else if(e.code==='Escape')pause();
@@ -2571,13 +2946,13 @@ function frame(now){
       else if(e.label==='Skyway')sound.play('bell',.34,0,1.8);
       else sound.strike(e,s,cup);
    }
-   sound.rolling(s.capture?0:Math.hypot(s.vx,s.vy));
+   sound.rolling(s.capture?0:Math.hypot(s.vx,s.vy,s.vz||0));
    if(s.drained){release();finish();}
  }
  const s=game.state,mode=state==='intro'?'intro':state==='entry'||(state==='paused'&&pausedFrom==='entry')?'entry':view;
  drawScene(s,mode,timer,now);visor(s,mode);targetDisplay(s);
  if(state==='play')showPoints(prior+s.score);
- const message=mode==='intro'?'':mode==='entry'?'Boarding · Close Encounters':s.ramp?'Skyway  ↑  '+Math.round((s.ramp.dir===1?s.ramp.d:rampLength-s.ramp.d)/rampLength*100)+'%':s.lastAward&&s.t-s.lastAward.t<rate*.68?(s.lastAward.label==='Target bank bonus'?'Set complete · +2,000 bonus':'+'+s.lastAward.points+'  '+s.lastAward.label):s.guided?'Launch':s.t<.65?'Gold arrows · 1,500':'';
+ const message=mode==='intro'?'':mode==='entry'?'Boarding · Skyway':s.ramp?(s.ramp.dir!==s.ramp.entry?'Rolling back': 'Skyway · 1,500 at exit'):s.lastAward&&s.t-s.lastAward.t<rate*.68?(s.lastAward.label==='Target bank bonus'?'Set complete · +2,000 bonus':'+'+pointsText(s.lastAward.points)+'  '+s.lastAward.label):s.guided?'Launch':s.t<.65?'Gold arrows · 1,500':'';
  if(previous!==message){
    $('message').textContent=message;
    $('message').classList.toggle('jackpot',s.lastAward?.label===saucer.label);

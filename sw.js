@@ -1,9 +1,9 @@
 // Each build precaches the exact HTML and module URLs it imports. Let the
 // previous worker finish its games before replacing that cache.
-const version='49a0dccc441a57d7';
+const version='18b5072b8be0c091';
 const prefix='pinball-pilot:'+self.registration.scope+':';
 const cacheName=prefix+version;
-const urls=["index.html","aim.html","impacts.html","app.webmanifest","driver.svg","pilot-192.png","pilot-512.png","pilot-maskable.png","pilot-180.png","install.js","travel-heading.mjs?v=070e8314dd84","table-physics.mjs?v=15d57cf4bc13","aim-physics.mjs?v=a2968feeba6b","impact-cue.mjs?v=5bd84cd3498e","aim-practice.mjs?v=f42a569cdc0a","impact-preview.mjs?v=f3337a2f37d7"].map(path=>new URL(path,self.registration.scope).href);
+const urls=["index.html","classic.html","chrome-lab.html","aim.html","impacts.html","app.webmanifest","driver.svg","pilot-192.png","pilot-512.png","pilot-maskable.png","pilot-180.png","install.js","travel-heading.mjs?v=070e8314dd84","table-physics.mjs?v=15d57cf4bc13","aim-physics.mjs?v=a2968feeba6b","impact-cue.mjs?v=5bd84cd3498e","aim-practice.mjs?v=f42a569cdc0a","impact-preview.mjs?v=f3337a2f37d7"].map(path=>new URL(path,self.registration.scope).href);
 const shell=new URL('index.html',self.registration.scope).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(cacheName);
