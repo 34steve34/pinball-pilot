@@ -273,7 +273,7 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 <p><b>Skyway · 1,500</b> Aim for a gold arrow halfway up the table. Carry enough speed to clear the crest and come out the other side. Weak shots roll back.</p>
 <p><b>UFO · 2,000</b> Find the alien under the green beam. The clown pays 1,000. Light all six side targets for an extra 2,000. Each remaining light pays 100 when you drain.</p>
 <p><b>High scores</b> After ball three, match your last two digits to the draw for an extra ball. You have a 1 in 10 chance. Table view is free. Switching to Chase or taking the Ride ramp shortcut makes the game practice only.</p>
-<footer><small>Pinball Pilot · v0.2.5</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
+<footer><small>Pinball Pilot · v0.2.6</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
 <div id="hud" hidden><div id="top"><div id="score"><small id="ballNo">Ball 1</small><span id="points">0</span><div id="bank" role="img" aria-label="0 of 6 targets"><div id="leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="targetCount">0/6</span><span id="sets">Sets 0</span></div></div>
 <button id="skip" hidden>Skip entry</button><button id="cam">View</button><button id="retry">Ramp</button><button id="pause">Pause</button></div>
 <button id="backIn" hidden>Back to seat</button><div id="message"></div><div id="chuteAlert" role="status" hidden><b>⚠ SIDE CHUTE</b>Straight past the flippers!</div><div id="paddles"><button id="left">Left</button><button id="right">Right</button></div></div>
@@ -1599,10 +1599,29 @@ make('clack',.108,[
     }
     buffers.knocker=knock;
   }
+  // iOS can leave the clock frozen even when the context reports "running".
+  // Sample it during play, but only attempt recovery inside a player gesture.
+  let clockTime=-1,clockChanged=0,nextResume=0,nextRestart=0;
+  function stalled(now){
+    const t=ctx.currentTime;
+    if(t!==clockTime){clockTime=t;clockChanged=now;}
+    return now-clockChanged>1500;
+  }
   function unlock(){
-    if(!enabled)return;
+    if(!enabled||document.hidden)return;
+    const now=performance.now();
     try{
-      if(!ctx){
+      if(ctx&&ctx.state==='running'){
+        if(!stalled(now)||now<nextRestart)return;
+        nextRestart=now+10000;
+        // Retire the stuck graph. Reuse the original sound buffers, without
+        // replaying the impacts that occurred during the interruption.
+        ctx.close().catch(()=>{});
+        ctx=null;
+      }
+      if(!ctx||ctx.state==='closed'){
+        voices.clear();hits.clear();roll=rollGain=null;lastSpeed=-1;
+        clockTime=-1;nextResume=0;
         const Audio=window.AudioContext||window.webkitAudioContext;
         if(!Audio)throw Error('Audio unavailable');
         ctx=new Audio({latencyHint:'interactive'});
@@ -1611,13 +1630,20 @@ make('clack',.108,[
         limit.threshold.value=-9;limit.knee.value=5;limit.ratio.value=5;
         limit.attack.value=.002;limit.release.value=.12;
         out.connect(limit).connect(ctx.destination);
-        build();
+        if(!buffers.knocker)build();
       }
-      if(ctx.state!=='running')ctx.resume().catch(()=>{});
+      if(ctx.state!=='running'&&now>=nextResume){
+        clockTime=-1;nextResume=now+250;
+        const target=ctx;
+        const settled=()=>{if(target===ctx)nextResume=0;};
+        target.resume().then(settled,settled);
+      }
     }catch{enabled=false;reflect();}
   }
   function play(name,volume,pan=0,speed=1,delay=0,rear=0){
     if(!enabled||!ctx||!buffers[name]||voices.size>=22)return;
+    // Do not queue up old hits while real-time playback is interrupted.
+    if(ctx.state!=='running'&&!ctx.startRendering)return;
     const source=ctx.createBufferSource(),level=ctx.createGain();
     source.buffer=buffers[name];source.playbackRate.value=speed;
     level.gain.value=volume*(1-.15*rear);
@@ -1637,7 +1663,7 @@ make('clack',.108,[
     source.start(ctx.currentTime+delay);
   }
   function rolling(speed){
-    if(!ctx||!enabled)return;
+    if(!ctx||!enabled||ctx.state!=='running'||stalled(performance.now()))return;
     // Let the cabinet fall quiet at a crawl. Keep the pitch range modest.
     const r=rollEnabled?Math.max(0,Math.min(1,(speed-.85)/12.15)):0;
     if(!roll&&r>0){
@@ -2947,6 +2973,7 @@ function begin(ramp,reset=true){
 }
 function switchView(){
  if(state!=='play')return;
+ sound.unlock();
  view=modes[(modes.indexOf(view)+1)%3];
  if(view==='chase')practice=true;
  controls();
@@ -3060,9 +3087,12 @@ $('play').onclick=()=>board.play();$('ride').onclick=()=>begin(true);
 $('guidePlay').onclick=()=>{$('guide').close();board.play();};
 $('guidePlay').hidden=false;
 $('skip').onclick=()=>{if(state==='entry'){timer=Math.max(timer,7.09);$('skip').hidden=true;}};
-$('backIn').onclick=()=>{view='cockpit';controls();};
+$('backIn').onclick=()=>{sound.unlock();view='cockpit';controls();};
 $('pause').onclick=pause;$('cam').onclick=switchView;
 $('retry').onclick=()=>{if(!shortcut){pause();if(!confirm('Leave this game for a practice ride?')){$('resume').click();return;}}release();begin(true);};
+// Touch release and keyboard activation are opportunities to resume Web Audio.
+// Do not try to unlock from animation frames, blur, or cancelled touches.
+$('paddles').addEventListener('pointerup',()=>{if(state==='play')sound.unlock();},true);
 for(const [name,side]of [['left',1],['right',-1]]){
  const el=$(name);
  el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);hold(side,true);};
@@ -3071,7 +3101,7 @@ for(const [name,side]of [['left',1],['right',-1]]){
 const keySide=e=>['KeyA','ArrowLeft'].includes(e.code)?1:['KeyD','ArrowRight'].includes(e.code)?-1:0;
 addEventListener('keydown',e=>{
  if(e.repeat||board.panel.open||$('guide').open)return;
- if(keySide(e))hold(keySide(e),true);
+ if(keySide(e)){if(state==='play')sound.unlock();hold(keySide(e),true);}
  else if(e.code==='KeyC'&&state==='play')switchView();
  else if(e.code==='Escape')pause();
 });
