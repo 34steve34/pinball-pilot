@@ -268,12 +268,12 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 
 
 <dialog id="guide"><header><h2>Skyway</h2><button aria-label="Close guide" id="closeHelp">×</button></header>
-<p>Tap left for the purple flippers, right for orange. Time your shot with the floor lines. The outer half of a swinging flipper gives you the most power. Pause to take a break.</p>
+<p>Tap left for the purple flippers, right for orange. Use the floor lines to time your shot. Hold a flipper up to catch a return. Release to let the ball roll, then tap the same button again. Hit near the tip for power.</p>
 <p><b>Watch the stripes!</b> Red side chutes take you straight out, past both flippers. Green arrows lead back to a flipper.</p>
 <p><b>Skyway · 1,500</b> Aim for a gold arrow halfway up the table. Carry enough speed to clear the crest and come out the other side. Weak shots roll back.</p>
 <p><b>UFO · 2,000</b> Find the alien under the green beam. The clown pays 1,000. Light all six side targets for an extra 2,000. Each remaining light pays 100 when you drain.</p>
 <p><b>High scores</b> After ball three, match your last two digits to the draw for an extra ball. You have a 1 in 10 chance. Table view is free. Switching to Chase or taking the Ride ramp shortcut makes the game practice only.</p>
-<footer><small>Pinball Pilot · v0.2.6</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
+<footer><small>Pinball Pilot · v0.2.9</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
 <div id="hud" hidden><div id="top"><div id="score"><small id="ballNo">Ball 1</small><span id="points">0</span><div id="bank" role="img" aria-label="0 of 6 targets"><div id="leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="targetCount">0/6</span><span id="sets">Sets 0</span></div></div>
 <button id="skip" hidden>Skip entry</button><button id="cam">View</button><button id="retry">Ramp</button><button id="pause">Pause</button></div>
 <button id="backIn" hidden>Back to seat</button><div id="message"></div><div id="chuteAlert" role="status" hidden><b>⚠ SIDE CHUTE</b>Straight past the flippers!</div><div id="paddles"><button id="left">Left</button><button id="right">Right</button></div></div>
@@ -874,9 +874,10 @@ function advanceHeading(previous,vx,vy){
 return {advanceHeading}})();
 const {TABLE,createTableGame,paddleGeometry}=(()=>{
 
-const TABLE=Object.freeze({step:1/960,radius:.23/3.5,length:2,pivotX:2.25,pivotY:2.72,rest:-.38,raised:.95,gravity:6,maxSpeed:13,worldSpeed:.88,scale:3.5,straightEnd:19.5,top:24.2,bottom:.4,halfWidth:4.7});
+// Match the tapered top edge to the final return guide (25.36 degrees).
+const TABLE=Object.freeze({step:1/960,radius:.23/3.5,length:1.94,pivotX:2.25,pivotY:2.72,rest:-0.4015,raised:.95,gravity:6.4,maxSpeed:13,worldSpeed:1.06,scale:3.5,straightEnd:19.5,top:24.2,bottom:.4,halfWidth:4.7});
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2;
-const upperRight={side:1,id:'upper-right',pivotX:3.55,pivotY:17.45,length:1.65,rest:-.85};
+const upperRight={side:1,id:'upper-right',pivotX:3.55,pivotY:17.45,length:1.65,rest:-.95};
 function paddleGeometry(side,angle,{pivotX=TABLE.pivotX,pivotY=TABLE.pivotY,length=TABLE.length}={}){
  const pivot=[side*pivotX,pivotY],end=[pivot[0]+Math.cos(angle)*length,pivot[1]+Math.sin(angle)*length],profile=[];
  for(let i=0;i<=12;i++){const a=angle+Math.PI/2-i*Math.PI/12;profile.push([end[0]+Math.cos(a)*.16,end[1]+Math.sin(a)*.16]);}
@@ -907,7 +908,7 @@ const qmul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a
 function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TABLE.gravity,recordTrace=true}={}){
  const inputs=[],events=[],trace=[];let cursor=0,s,fixture=null;
  const scoreCooldown=new Map();
- function reset(clearInputs=true){if(clearInputs)inputs.length=0;cursor=0;events.length=0;trace.length=0;scoreCooldown.clear();s={t:0,x:4.35,y:1.6,vx:0,vy:0,yaw:Math.PI,travelYaw:Math.PI,lastHit:-10,orientation:[0,0,0,1],distanceTravelled:0,phase:'shooter-lane',guided:true,gateClosed:false,drained:false,paddleHits:0,poweredHits:0,bumperHits:0,score:0,targetMask:0,completedBanks:0,clownHits:0,lastAward:null,capture:null,captures:0,paddles:[{side:-1,id:'manual--1'},{side:1,id:'manual-1'},upperRight].map(p=>({...p,angle:p.side<0?TABLE.rest:Math.PI-(p.rest??TABLE.rest),omega:0,held:false}))};if(fixture)Object.assign(s,structuredClone(fixture));events.push({t:0,kind:'launch'});trace.push(structuredClone(s));return s;}
+ function reset(clearInputs=true){if(clearInputs)inputs.length=0;cursor=0;events.length=0;trace.length=0;scoreCooldown.clear();s={t:0,x:4.35,y:1.6,vx:0,vy:0,yaw:Math.PI,travelYaw:Math.PI,lastHit:-10,orientation:[0,0,0,1],distanceTravelled:0,phase:'shooter-lane',guided:true,gateClosed:false,drained:false,cradle:0,lookingUp:0,cradleLift:0,rollSide:0,paddleHits:0,poweredHits:0,bumperHits:0,score:0,targetMask:0,completedBanks:0,clownHits:0,lastAward:null,capture:null,captures:0,paddles:[{side:-1,id:'manual--1'},{side:1,id:'manual-1'},upperRight].map(p=>({...p,angle:p.side<0?TABLE.rest:Math.PI-(p.rest??TABLE.rest),omega:0,held:false}))};if(fixture)Object.assign(s,structuredClone(fixture));events.push({t:0,kind:'launch'});trace.push(structuredClone(s));return s;}
  function control(side,down,t=s.t){if(s.drained)return false;const future=inputs.findIndex(e=>e.t>t);if(future>=0){inputs.splice(future);cursor=Math.min(cursor,inputs.length);}const last=inputs.findLast(e=>e.side===side&&e.t<=t);if((last?.down??false)===down)return false;inputs.push({t,side,down});inputs.sort((a,b)=>a.t-b.t);return true;}
  function eventHit(c,nx,ny,before,after,extra={}){
   s.lastHit=s.t;
@@ -956,10 +957,36 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
    events.push({t:s.t,kind:'eject',id:c.id});
   }
  }
+ // The supported ball touches both the raised face and the return guide.
+ // Solve their two offset lines once in coordinates pointing inward and up.
+ function cradlePoint(c){
+  const a=TABLE.raised,r=TABLE.radius,taper=(.24-.16)/TABLE.length;
+  const nx=-Math.sin(a)+taper*Math.cos(a),ny=Math.cos(a)+taper*Math.sin(a);
+  const d=.24+r*Math.hypot(nx,ny);
+  const dx=c.heel*(c.a[0]-c.b[0]),dy=c.b[1]-c.a[1],len=Math.hypot(dx,dy);
+  const x=TABLE.pivotX-c.heel*c.a[0]-r*dy/len,y=c.a[1]-TABLE.pivotY+r*dx/len;
+  const u=(d-nx*x-ny*y)/(nx*dx+ny*dy);
+  if(!(u>=0&&u<=1))return null;
+  return {x:c.heel*(TABLE.pivotX-x-u*dx),y:TABLE.pivotY+y+u*dy};
+ }
+ const seats=new Map(colliders.filter(c=>c.heel).map(c=>[c.heel,cradlePoint(c)]));
  function step(){
   if(s.drained)return;const dt=TABLE.step,previous={x:s.x,y:s.y,z:s.z||0};s.t+=dt;
-  while(cursor<inputs.length&&inputs[cursor].t<=s.t+1e-10){const e=inputs[cursor++];for(const p of s.paddles)if(p.side===e.side)p.held=e.down;}
-  for(const p of s.paddles){const rest=p.rest??TABLE.rest,up=p.side<0?TABLE.raised:Math.PI-TABLE.raised,down=p.side<0?rest:Math.PI-rest,target=p.held?up:down,strokeTime=p.held&&p.pivotY==null?.325:.35,change=clamp(target-p.angle,-(TABLE.raised-rest)/(strokeTime*rate)*dt,(TABLE.raised-rest)/(strokeTime*rate)*dt);p.angle+=change;p.omega=change/dt;}
+  // Controls sampled at a tick boundary first affect the next step, including on replay.
+  while(cursor<inputs.length&&inputs[cursor].t<s.t-1e-10){const e=inputs[cursor++];for(const p of s.paddles)if(p.side===e.side)p.held=e.down;}
+  // Scale stroke duration to keep coil speed in table units unchanged.
+  for(const p of s.paddles){const rest=p.rest??TABLE.rest,up=p.side<0?TABLE.raised:Math.PI-TABLE.raised,down=p.side<0?rest:Math.PI-rest,target=p.held?up:down,strokeTime=(p.held&&p.pivotY==null?.325:.35)*(.88/TABLE.worldSpeed),change=clamp(target-p.angle,-(TABLE.raised-rest)/(strokeTime*rate)*dt,(TABLE.raised-rest)/(strokeTime*rate)*dt);p.angle+=change;p.omega=change/dt;}
+  if(s.cradle){
+   const p=s.paddles.find(p=>p.pivotY==null&&p.side===s.cradle);
+   if(p.held){finishStep(dt,previous);return;}
+   // Grip from the returning heel starts the roll. The solid sphere's
+   // ideal tangential response is 2/7 of surface speed. Allow for slip
+   // as the bat drops away, preserving the release-to-shot window.
+   const releaseGrip=.5;
+   s.vx=-p.side*Math.abs(p.omega)*.24*2/7*releaseGrip;s.vy=0;
+   s.rollSide=s.cradle;s.cradle=0;
+  }
+  if(s.rollSide&&(s.rollSide*s.x<.14||s.y>3.4||s.paddles.some(p=>p.held&&p.side===s.rollSide)))s.rollSide=0;
   if(s.capture)updateCup();
   else if(s.ramp)stepRamp(s,dt,events);else{moveBall(dt);if(!s.guided&&!s.capture)enterRamp(s,previous,events);}
   finishStep(dt,previous);
@@ -969,13 +996,29 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
   if(s.guided&&s.t===dt){
    eventHit({kind:'plunger',id:'plunger',tone:'gold'},0,1,-10,0);
   }
-  if(s.guided){const straight=TABLE.straightEnd-1.6,radius=4.35,acceleration=.2,v=(15.5-1.6+radius*2.3)/(2.4-acceleration/2)*(s.launchScale??1),distance=s.t<acceleration?v*s.t*s.t/(2*acceleration):v*(s.t-acceleration/2),speed=s.t<acceleration?v*s.t/acceleration:v;
+  if(s.guided){
+   // A short spring stroke accelerates the ball. It sheds speed as it
+   // climbs the shooter lane, then follows the arch at the old exit speed.
+   const straight=TABLE.straightEnd-1.6,radius=4.35;
+   const exitSpeed=(15.5-1.6+radius*2.3)/2.3*(s.launchScale??1);
+   const stroke=.08,peak=exitSpeed*3.65;
+   const rise=(2*straight-peak*stroke)/(peak+exitSpeed);
+   const t=s.t-stroke;
+   let distance,speed;
+   if(t<0){
+    speed=peak*s.t/stroke;
+    distance=speed*s.t/2;
+   }else if(t<rise){
+    speed=peak+(exitSpeed-peak)*t/rise;
+    distance=peak*stroke/2+(peak+speed)*t/2;
+   }else{
+    speed=exitSpeed;
+    distance=straight+exitSpeed*(t-rise);
+   }
    let x,y;if(distance<straight){x=4.35;y=1.6+distance;s.vx=0;s.vy=speed;s.phase='shooter-lane';}else{const a=clamp((distance-straight)/radius,0,2.3);x=radius*Math.cos(a);y=TABLE.straightEnd+radius*Math.sin(a);s.vx=-Math.sin(a)*speed;s.vy=Math.cos(a)*speed;s.phase='top-arc';}dx=x-s.x;dy=y-s.y;
   }else{
-   // A steeper upper section eases in for slow rolls only. Leave fast shots
-   // and the calibrated approaches to both lower flippers unchanged.
-   const slope=clamp((s.y-10)/3)*clamp((4.5-Math.hypot(s.vx,s.vy))/2.5);
-   s.vy-=gravity*(1+1.5*slope)*dt;
+   // One uniform incline across the main playfield.
+   s.vy-=gravity*dt;
    dx=s.vx*dt;dy=s.vy*dt;s.phase='table';
   }
   s.travelYaw=advanceHeading(s.travelYaw,s.vx,s.vy);
@@ -987,7 +1030,8 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
    s.x+=dx*u+nx*.00002;s.y+=dy*u+ny*.00002;
    const before=s.vx*nx+s.vy*ny;
    if(c.kind==='saucer'){catchBall(c,nx,ny,before);return;}
-   const restitution=c.kind==='wall'?.82:c.kind==='slingshot'?.88:.92;
+   const returning=c.heel&&s.paddles.some(p=>p.side===c.heel&&p.pivotY==null&&p.held&&p.omega===0);
+   const restitution=c.heel ? .18 : c.kind==='wall'?.82:c.kind==='slingshot'?.88:.92;
    s.vx-=(1+restitution)*before*nx;s.vy-=(1+restitution)*before*ny;
    if(c.kind==='bumper'){
     const kick=popKick(s,c,nx,ny,before);
@@ -997,23 +1041,79 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
    if(c.kind==='clown'&&ny>.9&&Math.hypot(s.vx,s.vy)<3){
     s.vx=(Math.sign(s.vx)||Math.sign(s.x)||1)*4;
    }
-   eventHit(c,nx,ny,before,s.vx*nx+s.vy*ny);
+   if(!returning||before< -1.2)eventHit(c,nx,ny,before,s.vx*nx+s.vy*ny);
    s.guided=false;s.phase='table';s.travelYaw=advanceHeading(s.travelYaw,s.vx,s.vy);
    remaining*=1-u;dx=s.vx*remaining;dy=s.vy*remaining;if(remaining<1e-10)break;
   }
   if(s.y>TABLE.straightEnd+1.1)s.gateClosed=true;
   if(!s.guided)for(const p of s.paddles){
    if(Math.abs(s.y-(p.pivotY??TABLE.pivotY))>(p.length??TABLE.length)+.35)continue;
-   const q=nearestPaddle(s,p);if(q.distance>=TABLE.radius&&!q.inside)continue;let nx=q.inside?q.outX:(s.x-q.x)/(q.distance||1),ny=q.inside?q.outY:(s.y-q.y)/(q.distance||1);const penetration=q.inside?TABLE.radius+q.distance:TABLE.radius-q.distance;s.x+=nx*(penetration+.00001);s.y+=ny*(penetration+.00001);const surface={vx:-p.omega*(q.y-q.pivot[1]),vy:p.omega*(q.x-q.pivot[0])},into=(s.vx-surface.vx)*nx+(s.vy-surface.vy)*ny;if(into<0){const before=s.vx*nx+s.vy*ny;const powered=p.omega*p.side<-.01;
+   const q=nearestPaddle(s,p);
+   if(q.distance>=TABLE.radius&&!q.inside)continue;
+   const nx=q.inside?q.outX:(s.x-q.x)/(q.distance||1);
+   const ny=q.inside?q.outY:(s.y-q.y)/(q.distance||1);
+   const penetration=q.inside?TABLE.radius+q.distance:TABLE.radius-q.distance;
+   s.x+=nx*(penetration+.00001);s.y+=ny*(penetration+.00001);
+   const surface={vx:-p.omega*(q.y-q.pivot[1]),vy:p.omega*(q.x-q.pivot[0])};
+   const into=(s.vx-surface.vx)*nx+(s.vy-surface.vy)*ny;
+   if(into>=0)continue;
+   const before=s.vx*nx+s.vy*ny;
+   const main=p.pivotY==null;
+   const powered=p.omega*p.side<-.01;
+   const up=main&&p.held&&p.omega===0;
+   const heel=up&&ny>0&&Math.abs(s.x)>1.85;
    const lever=(q.x-q.pivot[0])*ny-(q.y-q.pivot[1])*nx;
-   const impulse=-1.68*into/(1+(powered?lever*lever/9.5:0));
-   s.vx+=impulse*nx;s.vy+=impulse*ny;s.paddleHits++;if(powered)s.poweredHits++;const c={kind:'flipper',id:p.id,tone:p.side<0?'leftFlipper':'rightFlipper'};eventHit(c,nx,ny,before,s.vx*nx+s.vy*ny,{side:p.side,powered,angle:p.angle,omega:p.omega,contactX:q.x,contactY:q.y});events.push({t:s.t,kind:'flipper',id:p.id,side:p.side,x:s.x,y:s.y,powered});s.travelYaw=advanceHeading(s.travelYaw,s.vx,s.vy);}}
+   // The moving bat transfers coil energy. Passive rubber only returns a
+   // fraction of the incoming normal speed, and a resting contact returns none.
+   const idle=main&&!p.held&&p.omega===0;
+   const bounce=heel ? .055 : into>-.14 ? 0 : idle ? 0.06 : .40;
+   const impulse=-(powered?1.68:1+bounce)*into/(1+(powered?lever*lever/9.5:0));
+   s.vx+=impulse*nx;s.vy+=impulse*ny;
+   if(heel||(idle&&s.vx*p.side>0)){
+    // Grip against a raised heel or a rebound back up the return lane.
+    // A clean downhill roll keeps its tangential speed.
+    const grip=impulse*(heel?.32:.24);
+    const slip=s.vx*ny-s.vy*nx,friction=clamp(slip,-grip,grip);
+    s.vx-=friction*ny;s.vy+=friction*nx;
+   }
+   if(!powered&&into>-.15)continue;
+   s.paddleHits++;if(powered)s.poweredHits++;
+   const c={kind:'flipper',id:p.id,tone:p.side<0?'leftFlipper':'rightFlipper'};
+   eventHit(c,nx,ny,before,s.vx*nx+s.vy*ny,{side:p.side,powered,angle:p.angle,omega:p.omega,contactX:q.x,contactY:q.y});
+   events.push({t:s.t,kind:'flipper',id:p.id,side:p.side,x:s.x,y:s.y,powered});
+   s.travelYaw=advanceHeading(s.travelYaw,s.vx,s.vy);
+  }
+  // A stationary raised bat and the rounded end of the inlane form a
+  // two-contact support. Settle only within contact tolerance at low speed.
+  if(!s.guided&&s.y>3&&s.y<3.23&&Math.abs(s.x)>2.2&&Math.hypot(s.vx,s.vy)<.48){
+   const p=s.paddles.find(b=>b.pivotY==null&&b.side*s.x>0);
+   if(p.held&&p.omega===0){
+    const seat=seats.get(p.side);
+    if(seat&&Math.hypot(s.x-seat.x,s.y-seat.y)<.018){
+     s.x=seat.x;s.y=seat.y;s.vx=s.vy=0;s.cradle=p.side;s.rollSide=0;
+    }
+   }
+  }
+
   // Let a strike carry the ball clear of the moving rubber. An instant speed
   // clamp would leave it slower than the paddle and push it repeatedly instead
-  // of releasing a clean shot. Excess shot speed settles over 0.25 real seconds.
-  const speed=Math.hypot(s.vx,s.vy);if(speed>TABLE.maxSpeed){const settled=TABLE.maxSpeed+(speed-TABLE.maxSpeed)*Math.exp(-.118*speed*dt);s.vx*=settled/speed;s.vy*=settled/speed;}
+  // of releasing a clean shot. The build applies drag over distance.
+  const speed=Math.hypot(s.vx,s.vy);if(!s.guided&&speed>TABLE.maxSpeed){const settled=TABLE.maxSpeed+(speed-TABLE.maxSpeed)*Math.exp(-.118*speed*dt);s.vx*=settled/speed;s.vy*=settled/speed;}
  }
  function finishStep(dt,previous){
+  // Ease up for a sightline over the rubber. Never move the physical ball.
+  // Below the sling, a slow ball against a raised bat may roll back and
+  // forth before reaching the heel. Let the pilot look up the table while
+  // that happens. Only the two-contact support above stops the ball.
+  let look=s.cradle;
+  if(!look && s.y>3 && s.y<3.57 && Math.abs(s.x)>1.90 && Math.abs(s.x)<3.12 && Math.hypot(s.vx,s.vy)<4){
+   const p=s.paddles.find(b=>b.pivotY==null&&b.side*s.x>0);
+   if(p.held&&p.omega===0)look=p.side;
+  }
+  if(look)s.travelYaw=advanceHeading(s.yaw,-look*.48,1);
+  else if(s.lookingUp)s.travelYaw=advanceHeading(s.yaw,s.vx,s.vy);
+  s.lookingUp=look;
+  s.cradleLift=clamp(s.cradleLift+(look?1:-1)*dt/(rate*.6),0,1);
   s.yaw+=clamp((s.travelYaw-s.yaw)*(1-Math.exp(-dt/(.22*rate))),-Math.PI/2/rate*dt,Math.PI/2/rate*dt);
   rollShell(s,previous);
   // Below the flippers is a lost ball, not a second walled playfield in which
@@ -1598,6 +1698,17 @@ make('clack',.108,[
       samples[i]=(value<<16>>16)/32767;
     }
     buffers.knocker=knock;
+    // Dry rubber and a short bat resonance. Keep the match sound seed intact.
+    make('rubber',.092,[
+      [17,9,4,1,0,0,0,0,0,0,0,0,0],
+      [22,8,3,1,0,0,0,0,0,0,0,0,0],
+      [13,4,1,0,0,0,0,0,0,0,0,0,0]
+    ],[[217,.96,.018,0,-660],[480,.55,.012],[1160,.32,.004]]);
+    make('bat',.117,[
+      [20,12,5,1,0,0,0,0,0,0,0,0,0],
+      [29,9,4,2,0,0,0,0,0,0,0,0,0],
+      [27,5,1,0,0,0,0,0,0,0,0,0,0]
+    ],[[246,.94,.021,0,-970],[784,.67,.008],[1790,.45,.006],[408,.33,.011,.006]]);
   }
   // iOS can leave the clock frozen even when the context reports "running".
   // Sample it during play, but only attempt recovery inside a player gesture.
@@ -1712,7 +1823,7 @@ make('clack',.108,[
     else if(kind==='saucer'){
       play(e.kick?'launch':'beam',.59,p,e.kick?1.18:1);
       if(!e.kick)play('drop',.34,p,.78);
-    }else if(kind==='flipper')tap(e.powered?'bumper':'rail',e.powered?.68:.40,.88);
+    }else if(kind==='flipper')tap(e.powered?'bat':'rubber',e.powered?.57:.31);
     else if(kind==='wall')tap('rail',.36);
     else if(kind==='post')tap('post',.44);
     else if(kind==='launch-gate')tap('release',.4,1.23);
@@ -1751,12 +1862,14 @@ const arch=i=>[4.7*Math.cos(Math.PI-i*Math.PI/30),19.5+4.7*Math.sin(Math.PI-i*Ma
 for(let i=0;i<30;i++)segment(arch(i),arch(i+1),'wall',i<15?'cyan':'rail');
 for(const side of [-1,1])segment([side*4.7,.4],[side*.65,.4]);
 segment([4.05,1],[4.05,19.6]);segment([4.05,19.6],[4.61,20.38],'launch-gate','gold',0);
-function slingCorners(side){return [[side*2.93,3.92],[side*2.93,6.4],[side*1.87,3.62]];}
+// Leave a ball-width passage past the fully raised bat on each side.
+function slingCorners(side){return [[side*2.93,3.92],[side*2.93,6.4],[side*2.14,3.62]];}
 for(const side of [-1,1]){
   // An open inlane between the sling and the outlane divider feeds each heel.
   if(side<0){segment([-4.7,8.9],[-4.1,6.35]);segment([-4.1,6.35],[-4.1,1]);}
-  const guide=[[3.65,6.2],[3.65,4.04],[3.59,3.82],[3.43,3.60],[3.13,3.39],[2.36,3.025]];
-  for(let i=1;i<guide.length;i++)segment([side*guide[i-1][0],guide[i-1][1]],[side*guide[i][0],guide[i][1]]);
+  // Extend the last rail onto the heel so a resting bat leaves no pocket.
+  const guide=[[3.65,6.2],[3.65,4.04],[3.59,3.82],[3.43,3.60],[3.13,3.39],[2.235,2.96575]];
+  for(let i=1;i<guide.length;i++)segment([side*guide[i-1][0],guide[i-1][1]],[side*guide[i][0],guide[i][1]],'wall','rail',10,{heel:i===guide.length-1?side:0});
   const tri=slingCorners(side);
   tri.forEach((p,i)=>segment(p,tri[(i+1)%3],'slingshot','green',50));
   [10.2,11.35,12.5].forEach((y,i)=>segment([side*3.63,y-.34],[side*3.63,y+.34],'target',side<0?'gold':'cyan',250,{label:'Side target',targetIndex:i+(side<0?0:3)}));
@@ -1822,7 +1935,7 @@ const popFloor=7, chaseRadius=.178;
 function popKick(s,c,nx,ny,before){
  const across=s.vx*ny-s.vy*nx;
  const incoming=Math.hypot(before,across);
- const target=clamp(incoming*1.25,popFloor,16);
+ const target=clamp(incoming*1.10,popFloor,16);
  const outward=Math.sqrt(Math.max(0,target*target-across*across));
  const passive=-.92*before;
  const powered=Math.max(outward-passive,1)*(s.bumperPower?.[c.tone]??1);
@@ -2556,7 +2669,7 @@ cutaway.onBeforeCompile=shader=>{
  ].join('\n'));
 };
 const paddles=game.state.paddles.map(p=>{
- const parts=[],col=p.side<0?C.orange:C.purple,L=p.length??2;
+ const parts=[],col=p.side<0?C.orange:C.purple,L=p.length??TABLE.length;
  for(const [height,depth,inset,color] of [[.01,.34,0,col],[.077,.128,.005,'#231f39'],[.208,.035,.01,ice],[.35,.028,-.053,ice]]){
    const outline=new T.Shape();
    for(let j=0;j<=18;j++){const a=Math.PI/2+Math.PI*j/18;outline[j?'lineTo':'moveTo']((.24+inset)*Math.cos(a),(.24+inset)*Math.sin(a));}
@@ -2665,8 +2778,9 @@ function drawScene(s,mode,elapsed,now){
    }
    cameraAt(nozzle,focus,vertical?68:86);
  }else{
-   nozzle.copy(centre);nozzle.z+=.042;
-   focus.copy(nozzle).add(fwd);focus.z+=(row?row.t.z*(fwd.x*row.t.x+fwd.y*row.t.y):0)-.074;
+   const lift=easeInOut(0,1,s.cradleLift||0);
+   nozzle.copy(centre);nozzle.z+=.042+lift*.49;
+   focus.copy(nozzle).add(fwd);focus.z+=(row?row.t.z*(fwd.x*row.t.x+fwd.y*row.t.y):0)-.074-lift*.19;
    cameraAt(nozzle,focus,vertical?83:113);
  }
  camera.near=zoom?.002:.022;camera.updateProjectionMatrix();
@@ -2784,13 +2898,20 @@ function skywayBoard(){
   const endpoint='https://script.google.com/macros/s/AKfycbz0IXw3uqrjfzrkJLgQLr7lp-PhuSCuxX30FfAArsfc_CnrA-eoIxkCZV1C192wu6HCAQ/exec';
   const find=id=>document.querySelector('[data-'+id+']');
   const panel=document.querySelector('#pilot-profile');
-  const table=layout.id, prefix='pinball-pilot:board-v1:',slot=prefix+table;
+  const table=layout.id, prefix='pinball-pilot:board-v1:',slot=prefix+table,season=slot+':reset-029';
   find('table-name').textContent=layout.title;
   let temporary=false;
   function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
   function store(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{temporary=true;return false;}}
   let pilot=read(prefix+'pilot',null);
-  let games=read(slot+':games',[]),board=read(slot+':snapshot',{top:[],best:0,rank:0});
+  // Retire the two old tables' histories before sync can re-submit a best.
+  // Separate keys also isolate new results from any still-open older build.
+  try {
+    for(const old of ['skyway-v1','close-encounters-v1']){
+      for(const kind of ['games','snapshot'])localStorage.removeItem(prefix+old+':'+kind);
+    }
+  }catch{temporary=true;}
+  let games=read(season+':games',[]),board=read(season+':snapshot',{top:[],best:0,rank:0});
   let busy=false,again=false,status='Checking…',lastCheck=0;
   const best=()=>Math.max(games[0]?.total||0,board.best);
   const pending=()=>!!pilot&&(games[0]?.total||0)>board.best;
@@ -2844,7 +2965,7 @@ function skywayBoard(){
     try{
       const result=await request(game?{action:'submit',...who,balls:game.balls,draw:game.draw,practice:false}:{action:'board',key:who?.key});
       if(who!==pilot){again=true;return;}
-      board=result;store(slot+':snapshot',board);status=board.top.length?'Online':'No scores yet';
+      board=result;store(season+':snapshot',board);status=board.top.length?'Online':'No scores yet';
     }catch{status=navigator.onLine?'Retry':'Offline';}
     finally{busy=false;paint();if(again){again=false;sync();}}
   }
@@ -2908,7 +3029,7 @@ function skywayBoard(){
     if(practice){record.textContent='Practice · Score not saved';return;}
     const improved=total>best();
     games=[...games,{total,balls,draw,at:Date.now()}].sort((a,b)=>b.total-a.total).slice(0,10);
-    store(slot+':games',games);
+    store(season+':games',games);
     record.textContent=(improved?'New personal best!':'My best · '+format(best()))+(temporary?' · Unsaved':pilot?'':' · Saved here');
     if(improved&&balls.length!==3)sound.play('bell',.2,0,1.5,.85);
     paint();if(pilot)sync();
@@ -3165,10 +3286,11 @@ function frame(now){
  const s=game.state,mode=state==='intro'?'intro':state==='entry'||(state==='paused'&&pausedFrom==='entry')?'entry':view;
  drawScene(s,mode,timer,now);visor(s,mode);targetDisplay(s);
  if(state==='play')showPoints(prior+s.score);
- const message=inChute||mode==='intro'?'':mode==='entry'?'Boarding · Skyway':s.ramp?(s.ramp.dir!==s.ramp.entry?'Rolling back': 'Skyway · 1,500 at exit'):s.lastAward&&s.t-s.lastAward.t<rate*.68?(s.lastAward.label==='Target bank bonus'?'Set complete · +2,000 bonus':'+'+pointsText(s.lastAward.points)+'  '+s.lastAward.label):s.guided?'Launch':s.t<.65?'Gold arrows · 1,500':'';
+ const heldSide=s.cradle===1?'Purple':'Orange';
+ const message=inChute||mode==='intro'?'':s.cradle?heldSide+' · Release to roll':s.rollSide?(s.rollSide===1?'Purple':'Orange')+' · Tap again to shoot':mode==='entry'?'Boarding · Skyway':s.ramp?(s.ramp.dir!==s.ramp.entry?'Rolling back': 'Skyway · 1,500 at exit'):s.lastAward&&s.t-s.lastAward.t<rate*.68?(s.lastAward.label==='Target bank bonus'?'Set complete · +2,000 bonus':'+'+pointsText(s.lastAward.points)+'  '+s.lastAward.label):s.guided?'Launch':s.t<.65?'Gold arrows · 1,500':'';
  if(previous!==message){
    $('message').textContent=message;
-   $('message').classList.toggle('jackpot',s.lastAward?.label===saucer.label);
+   $('message').classList.toggle('jackpot',!s.cradle&&!s.rollSide&&s.lastAward?.label===saucer.label);
    previous=message;
  }
  if(state==='paused'||state==='end')active=false;
