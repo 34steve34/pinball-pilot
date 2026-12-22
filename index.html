@@ -224,6 +224,7 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 #pullTrack{position:relative;width:100%;flex:1;border-radius:14px;background:#030c1c;box-shadow:inset 0 0 0 1px #295476;overflow:hidden}
 #pullTrack:before{content:"";position:absolute;inset:calc(var(--grip)/2) 4px;background:repeating-linear-gradient(#8adfff 0 2px,transparent 2px 10%);mask:linear-gradient(90deg,#000 12%,transparent 12% 88%,#000 88%)}
 #pullRod,#pullSpring{position:absolute;left:50%;transform:translateX(-50%);bottom:0}
+#pullTrack:after{content:"";position:absolute;pointer-events:none;left:1px;right:1px;top:calc(85% - .35 * var(--grip) - 2px);height:4px;background:linear-gradient(90deg,#47ffff 17%,transparent 17% 83%,#47ffff 83%);filter:drop-shadow(0 0 3px #07c7ff)}
 #pullRod{width:10px;top:0;background:linear-gradient(90deg,#254368,#91c8e9,#f5ffff 35%,#5481a6 60%,#163555)}
 #pullSpring{width:28px;top:calc(var(--offset) + var(--grip) - 14px);background:linear-gradient(168deg,transparent 30%,#4c7894 32%,#e9fbff 42%,#88b6d0 49%,#345576 59%,#10233b 64%,transparent 66%) center top/100% 10%}
 #pullGrip{position:absolute;top:var(--offset);width:100%;height:var(--grip);border-radius:14px;display:grid;place-content:center;justify-items:center;gap:3px;color:#301708;font:1000 13px system-ui;letter-spacing:.04em;background:linear-gradient(#fff7b2,#ffc942 22%,#ffad21 68%,#eb6916);box-shadow:inset 0 2px #fffdd4,inset 0 -4px #b6450c,0 3px 7px #020715}
@@ -319,7 +320,7 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 
 
 <dialog id="guide"><header><h2>Skyway</h2><button aria-label="Close guide" id="closeHelp">×</button></header>
-<p><b>Launch</b> Drag the gold handle down on the right and let go. Pull farther for more speed. Full power varies a little each time. If the ball rolls back, pull again. On a keyboard, hold Space and release.</p>
+<p><b>Launch</b> Pull the gold handle down and release. The cyan marks at 85% give you the original launch speed. Pull to MAX for about 18% more. Speed varies slightly each time. If the ball rolls back, pull again. On a keyboard, hold Space and release.</p>
 <p>Tap left for the purple flippers, right for orange. Use the floor lines to time your shot. Hold a flipper up to catch a return. Release to let the ball roll, then tap the same button again. Hit near the tip for power.</p>
 <p><b>360 Momentum</b> Touch the ring in the direction you want to push. Up follows the camera. Tap for a third of a charge or hold for a stronger push. The dot is neutral. The ring refills in five seconds. Q and E push left and right, W and S push forward and back. Combine keys for diagonals. A and D flip.</p>
 <p><b>Watch the stripes!</b> Red side chutes take you straight out, past both flippers. Green arrows lead back to a flipper.</p>
@@ -1133,14 +1134,12 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
  function moveBall(dt){
   let dx,dy;
   if(s.guided&&s.launchPower===0)return;
-  if(s.guided&&s.t===dt){
-   eventHit({kind:'plunger',id:'plunger',tone:'gold'},0,1,-10*(s.launchPower??1),0);
-  }
   if(s.guided){
-   // A short spring stroke accelerates the ball. It sheds speed as it
-   // climbs the shooter lane. A full stroke keeps the original randomized path.
+   // The old automatic launch maps to 85% travel, including its random spread.
+   const strength=(s.launchPower??.85)/.85;
+   if(s.t===dt)eventHit({kind:'plunger',id:'plunger',tone:'gold'},0,1,-10*strength,0);
    const straight=TABLE.straightEnd-1.6,radius=4.35;
-   const exitSpeed=(15.5-1.6+radius*2.3)/2.3*(s.launchScale??1)*(s.launchPower??1);
+   const exitSpeed=(15.5-1.6+radius*2.3)/2.3*(s.launchScale??1)*strength;
    const stroke=.08,peak=exitSpeed*3.65;
    const rise=(2*straight-peak*stroke)/(peak+exitSpeed);
    const t=s.t-stroke;

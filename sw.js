@@ -1,6 +1,6 @@
 const root=self.registration.scope;
 const prefix='pinball-pilot:'+root+':';
-const cacheName=prefix+'a170a3fdb1af2d09';
+const cacheName=prefix+'7f46b6d11306115c';
 const assets=['app.webmanifest','pilot-180.png','pilot-192.png','pilot-512.png','pilot-maskable.png'];
 const pages=new Set(['','index.html','index','chrome-lab.html','chrome-lab']);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
