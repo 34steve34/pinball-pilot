@@ -30,7 +30,7 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 #score small{font:700 12px system-ui;color:#b5f0ff}
 #message{position:absolute;top:54px;left:50%;transform:translateX(-50%);white-space:nowrap;text-shadow:1px 2px 4px #02112c,0 1px 6px #02112c;font-size:clamp(13px,2vw,19px);color:#fff5bd}
 #cam.nextPractice{outline:1px solid #ffc662}#hud.boarding #top{justify-content:flex-end}#hud.boarding #score,#hud.boarding #cam,#hud.boarding #message{display:none}#backIn{position:absolute;left:0;top:55px}#paddles{position:absolute;bottom:0;width:100%;display:flex;justify-content:space-between}
-#paddles button{min-height:clamp(50px,14vh,85px);width:32%;max-width:255px;font-weight:900;letter-spacing:.1em;font-style:italic;box-shadow:inset 0 0 0 2px #ffffff6e,inset 0 -5px #19012455;text-shadow:0 1px 3px #17143c}
+#paddles .flipper{min-height:clamp(50px,14vh,85px);width:100%;font-weight:900;letter-spacing:.08em;font-style:italic;box-shadow:inset 0 2px 0 #ffffffb0,inset 0 0 0 2px #ffffff52,inset 0 -5px #19012455,0 3px 0 #040b20;text-shadow:0 2px 3px #17143c;font-size:clamp(16px,4.2vmin,22px)}
 #left{background:linear-gradient(#b866ffed,#6f28cfd9)}
 #right{background:linear-gradient(#ff9e36ed,#e44907e6)}
 #modal{justify-content:center;text-align:center;background:#020715bb;flex-direction:column;gap:14px;padding:14px}
@@ -43,7 +43,7 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
  #intro{align-items:flex-end;justify-content:center;background:linear-gradient(0deg,#040a1dfa 8%,#061028e0 33%,transparent 63%);padding:0 0 max(35px,6dvh)}
  #hero{width:96%;align-items:center;gap:1.8dvh;text-align:center} h1{font-size:min(12vw,6.4dvh)}
  #hero button{padding:0 21px;font-size:16px}#hero p{font-size:14px;max-width:36ch}
- #stats{font-size:10px}#top button{padding:0 11px;font-size:12px}#score{gap:6px;font-size:16px;padding:7px 9px}#score small{font-size:11px} #paddles button{width:39%}
+ #stats{font-size:10px}#top button{padding:0 11px;font-size:12px}#score{gap:6px;font-size:16px;padding:7px 9px}#score small{font-size:11px}
 }
 @media(max-height:380px){#hero{gap:9px}#hero p{font-size:12px}#hero button{min-height:39px}#hero a{font-size:12px}#modal{gap:9px}}
 #bank,#leds{display:flex;align-items:center;gap:6px}
@@ -215,6 +215,56 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 #drawPanel.won #drawStatus{color:#87ffcb}
 #message.toll{top:auto;bottom:21%;border:1px solid #ffce6f;border-radius:7px;background:#081932ed;color:#ffde97;padding:5px 12px;font-weight:850;text-shadow:none;font-size:clamp(14px,3.6vmin,22px);width:max-content;max-width:90vw;white-space:normal;text-align:center;text-wrap:balance}
 #resume:disabled{opacity:.78;cursor:wait}
+/* The bright rim measures one shared charge in thirds. */
+#hud{--dial:clamp(88px,29vmin,130px)}
+/* Keep the shooter outside the flippers' touch area, including on short screens. */
+#launcher{--grip:48px;--offset:0px;position:absolute;right:6px;bottom:calc(var(--dial) + 14px);height:min(36vh,310px,calc(100% - var(--dial) - 112px));width:68px;padding:5px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:21px;background:linear-gradient(90deg,#102c49,#040f21 42%,#103454);box-shadow:inset 0 0 0 1px #72c8f4,inset 0 0 0 4px #0c2036,0 3px 10px #010718b0;color:#a9ecff;pointer-events:auto;touch-action:none}
+#pullReadout{font:900 18px/1.3 system-ui;font-variant-numeric:tabular-nums;color:#ffda77}
+#launcher span{font:900 11px/1.2 system-ui;letter-spacing:.125em}
+#pullTrack{position:relative;width:100%;flex:1;border-radius:14px;background:#030c1c;box-shadow:inset 0 0 0 1px #295476;overflow:hidden}
+#pullTrack:before{content:"";position:absolute;inset:calc(var(--grip)/2) 4px;background:repeating-linear-gradient(#8adfff 0 2px,transparent 2px 10%);mask:linear-gradient(90deg,#000 12%,transparent 12% 88%,#000 88%)}
+#pullRod,#pullSpring{position:absolute;left:50%;transform:translateX(-50%);bottom:0}
+#pullRod{width:10px;top:0;background:linear-gradient(90deg,#254368,#91c8e9,#f5ffff 35%,#5481a6 60%,#163555)}
+#pullSpring{width:28px;top:calc(var(--offset) + var(--grip) - 14px);background:linear-gradient(168deg,transparent 30%,#4c7894 32%,#e9fbff 42%,#88b6d0 49%,#345576 59%,#10233b 64%,transparent 66%) center top/100% 10%}
+#pullGrip{position:absolute;top:var(--offset);width:100%;height:var(--grip);border-radius:14px;display:grid;place-content:center;justify-items:center;gap:3px;color:#301708;font:1000 13px system-ui;letter-spacing:.04em;background:linear-gradient(#fff7b2,#ffc942 22%,#ffad21 68%,#eb6916);box-shadow:inset 0 2px #fffdd4,inset 0 -4px #b6450c,0 3px 7px #020715}
+#pullGrip svg{width:24px;height:10px}
+#pullPower{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:grab;writing-mode:vertical-lr}
+#pullPower:active{cursor:grabbing}
+#launcher:focus-within{outline:2px solid #ffdc76;outline-offset:3px}
+#launcher.firing{pointer-events:none;opacity:0;transition:opacity 90ms 120ms}
+#launcher.firing :is(#pullGrip,#pullSpring){transition:top 105ms cubic-bezier(.55,0,.8,.45)}
+@media(max-height:520px){
+ #launcher{bottom:calc(max(52px,16vh) + 9px);right:2px;height:min(52vh,calc(100% - max(52px,16vh) - 98px));--grip:44px;gap:1px;width:62px}
+ #pullReadout{font-size:15px}
+}
+@media(max-height:520px) and (min-width:556px){
+ #launcher{height:min(54vh,calc(100% - max(52px,16vh) - 62px))}
+}
+@media(prefers-reduced-motion:reduce){#launcher.firing,#launcher.firing :is(#pullGrip,#pullSpring){transition:none}}
+#paddles{align-items:flex-end;justify-content:space-between;gap:clamp(6px,2vw,15px)}
+#paddles .flipper{flex:1;min-width:0;max-width:310px;height:calc(var(--dial)*.88);padding:0 3px;border-radius:clamp(17px,5vmin,28px)}
+#drive{flex:0 0 var(--dial);display:grid;gap:4px;justify-items:center}
+#coil{font:800 clamp(10px,2.7vmin,12px)/1.5 system-ui;font-variant-numeric:tabular-nums;color:#dffaff;background:#031124ea;padding:1px 8px;border-radius:12px;box-shadow:inset 0 0 0 1px #5796b97d}
+#coil b{color:#70f4ff;margin-right:3px}
+#momentum{width:var(--dial);height:var(--dial);padding:0;border-radius:50%;position:relative;display:grid;place-items:center;overflow:visible;color:#54f8f5;background:radial-gradient(circle,#143d60,#092746 38%,#0a2037 49%,#234a66 54%,#051021 59%);box-shadow:0 3px 0 #020b21,0 0 16px #26efff36,inset 0 0 0 1px #8dbed4;touch-action:none}
+#momentum svg{width:100%;height:100%;pointer-events:none}
+#momentum:active{transform:none;filter:none}
+#energy{filter:drop-shadow(0 0 3px currentColor)}
+#needle{opacity:0;transform-origin:60px 60px;filter:drop-shadow(0 0 4px #ff9f00)}
+#paddles[data-pulse=on] #momentum{box-shadow:0 0 14px #66faffaa,inset 0 0 0 2px #ffdc71}
+#paddles[data-pulse=on] #needle{opacity:1}
+#paddles[data-coil=locked] #momentum{color:#8294a8;filter:saturate(.45);opacity:.8}
+#paddles[data-coil=low] #momentum{color:#ffae50}
+#stats{display:none}
+#message.toll,#message.jackpot:not(:empty){bottom:calc(var(--dial) + 32px)}
+@media(orientation:landscape){
+ #hud{--dial:clamp(76px,22vh,116px)}
+ #paddles .flipper{height:clamp(50px,16vh,85px);max-width:min(32%,290px)}
+}
+@media(max-width:365px){
+ #paddles .flipper{font-size:15px;letter-spacing:.035em}
+ #hud{--dial:clamp(80px,28vw,100px)}
+}
 @media(max-height:460px){
  #modal:has(#drawPanel:not([hidden])){gap:4px}
  #modal #tally{padding-block:5px}
@@ -269,15 +319,50 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 
 
 <dialog id="guide"><header><h2>Skyway</h2><button aria-label="Close guide" id="closeHelp">×</button></header>
+<p><b>Launch</b> Drag the gold handle down on the right and let go. Pull farther for more speed. Full power varies a little each time. If the ball rolls back, pull again. On a keyboard, hold Space and release.</p>
 <p>Tap left for the purple flippers, right for orange. Use the floor lines to time your shot. Hold a flipper up to catch a return. Release to let the ball roll, then tap the same button again. Hit near the tip for power.</p>
+<p><b>360 Momentum</b> Touch the ring in the direction you want to push. Up follows the camera. Tap for a third of a charge or hold for a stronger push. The dot is neutral. The ring refills in five seconds. Q and E push left and right, W and S push forward and back. Combine keys for diagonals. A and D flip.</p>
 <p><b>Watch the stripes!</b> Red side chutes take you straight out, past both flippers. Green arrows lead back to a flipper.</p>
 <p><b>Skyway toll</b> Shoot up either gold arrow. The collector sleeps 85% of the time. Slip past him and exit for 1,500 points. If he’s awake, he stops you and takes 2,000 instead. Weak shots roll back.</p>
 <p><b>UFO · 2,000</b> Find the alien under the green beam. The clown pays 1,000. Light all six side targets for an extra 2,000. Each remaining light pays 100 when you drain.</p>
 <p><b>High scores</b> After ball three, match your last two digits to the draw for an extra ball. You have a 1 in 10 chance. Table view keeps your score eligible. Switching to Chase makes the rest of the game practice only.</p>
-<footer><small>Pinball Pilot · v0.2.11</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
+<footer><small>Pinball Pilot · v0.2.12</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
 <div id="hud" hidden><div id="top"><div id="score"><small id="ballNo">Ball 1</small><span id="points">0</span><div id="bank" role="img" aria-label="0 of 6 targets"><div id="leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="targetCount">0/6</span><span id="sets">Sets 0</span></div></div>
 <button id="skip" hidden>Skip entry</button><button id="cam">View</button><button id="pause">Pause</button></div>
-<button id="backIn" hidden>Back to seat</button><div id="message"></div><div id="chuteAlert" role="status" hidden><b>⚠ SIDE CHUTE</b>Straight past the flippers!</div><div id="paddles"><button id="left">Left</button><button id="right">Right</button></div></div>
+<button id="backIn" hidden>Back to seat</button><div id="message"></div><div id="chuteAlert" role="status" hidden><b>⚠ SIDE CHUTE</b>Straight past the flippers!</div>
+<div id="launcher" hidden>
+ <output id="pullReadout" for="pullPower" aria-live="off">0%</output>
+ <div id="pullTrack">
+  <div id="pullRod"></div><div id="pullSpring"></div>
+  <div id="pullGrip" aria-hidden="true">PULL<svg viewBox="0 0 28 10"><path d="M3 2l11 6 11-6" fill="none" stroke="currentColor" stroke-width="3"/></svg></div>
+  <input id="pullPower" type="range" min="0" max="100" value="0" aria-orientation="vertical" aria-label="Launch power. Pull down and release to launch." aria-keyshortcuts="Space">
+ </div>
+ <span>MAX</span>
+</div>
+<div id="paddles" data-coil="locked">
+ <button id="left" class="flipper">Left</button>
+ <div id="drive">
+  <div id="coil" role="meter" aria-label="Momentum charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><b>360°</b> <span>100%</span></div>
+  <button id="momentum" aria-label="360 Momentum. Press around the dot to push in that direction." aria-keyshortcuts="Q W E S">
+   <svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="53" fill="none" stroke="#183853" stroke-width="7"/>
+    <circle id="energy" cx="60" cy="60" r="53" fill="none" stroke="currentColor" stroke-width="7" transform="rotate(-90 60 60)" pathLength="100" stroke-dasharray="100 100"/>
+    <path d="M60 2v10" stroke="#061325" stroke-width="3"/>
+    <path d="M60 2v10" transform="rotate(120 60 60)" stroke="#061325" stroke-width="3"/>
+    <path d="M60 2v10" transform="rotate(240 60 60)" stroke="#061325" stroke-width="3"/>
+    <circle cx="60" cy="60" r="45" stroke="#76d7ed80" stroke-dasharray="1 4.89" stroke-width="3.5" fill="none"/>
+    <g fill="#ddfcff">
+     <path d="M60 19l8 12-8-3-8 3zM60 101l8-12-8 3-8-3zM19 60l12-8-3 8 3 8zM101 60l-12-8 3 8-3 8z"/>
+     <path opacity=".7" transform="rotate(45 60 60)" d="M60 21l6 10-6-2-6 2zM60 99l6-10-6 2-6-2zM21 60l10-6-2 6 2 6zM99 60l-10-6 2 6-2 6z"/>
+    </g>
+    <circle cx="60" cy="60" r="14" fill="#041427" stroke="#5ca9d277"/>
+    <path id="needle" fill="#ffd25e" d="M58 59L56 24 50 26 60 9 70 26 64 24 62 59Z"/>
+    <circle cx="60" cy="60" r="3" fill="#f2ffff"/>
+   </svg>
+  </button>
+ </div>
+ <button id="right" class="flipper">Right</button>
+</div></div>
 <div id="modal" hidden><span class="label" id="roundType">Skyway</span><h2 id="headline">Paused</h2>
 <section id="tally" hidden>
  <p id="drainCause" hidden>Side chute · Ball bypassed the flippers</p>
@@ -911,6 +996,52 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
  const scoreCooldown=new Map();
  function reset(clearInputs=true){if(clearInputs)inputs.length=0;cursor=0;events.length=0;trace.length=0;scoreCooldown.clear();s={t:0,x:4.35,y:1.6,vx:0,vy:0,yaw:Math.PI,travelYaw:Math.PI,lastHit:-10,orientation:[0,0,0,1],distanceTravelled:0,phase:'shooter-lane',guided:true,gateClosed:false,drained:false,cradle:0,lookingUp:0,cradleLift:0,rollSide:0,paddleHits:0,poweredHits:0,bumperHits:0,score:0,targetMask:0,completedBanks:0,clownHits:0,lastAward:null,capture:null,captures:0,paddles:[{side:-1,id:'manual--1'},{side:1,id:'manual-1'},upperRight].map(p=>({...p,angle:p.side<0?TABLE.rest:Math.PI-(p.rest??TABLE.rest),omega:0,held:false}))};if(fixture)Object.assign(s,structuredClone(fixture));events.push({t:0,kind:'launch'});trace.push(structuredClone(s));return s;}
  function control(side,down,t=s.t){if(s.drained)return false;const future=inputs.findIndex(e=>e.t>t);if(future>=0){inputs.splice(future);cursor=Math.min(cursor,inputs.length);}const last=inputs.findLast(e=>e.side===side&&e.t<=t);if((last?.down??false)===down)return false;inputs.push({t,side,down});inputs.sort((a,b)=>a.t-b.t);return true;}
+ // Screen-space input is replayed at the physics tick, including view changes.
+ const minimum=1/3,turnLimit=5*Math.PI/180;
+ function charge(){return s.energy??1;}
+ function freeBall(){return !s.guided&&!s.capture&&!s.ramp&&!s.cradle&&!s.drained;}
+ function momentum(x,y,table=false){
+  const size=Math.hypot(x,y);
+  if(!Number.isFinite(size))return false;
+  const last=inputs.findLast(e=>e.momentum&&e.t<=s.t);
+  if(size===0&&!last?.active)return false;
+  if(size&&(!freeBall()||(!last?.active&&charge()+1e-9<minimum)))return false;
+  const future=inputs.findIndex(e=>e.t>s.t);
+  if(future>=0)inputs.splice(future);
+  inputs.push({t:s.t,momentum:true,active:size>0,x:size?x/size:0,y:size?y/size:0,table});
+  return true;
+ }
+ function push(amount){
+  const {x,y,table}=s.field,yaw=table?0:s.yaw;
+  const c=Math.cos(yaw),u=Math.sin(yaw);
+  // The largest possible heading change from a vector of length d is
+  // asin(d/speed). Budget that angle per fraction of a charge, even on a drag.
+  const dv=Math.min(1.2*amount,Math.hypot(s.vx,s.vy)*Math.sin(turnLimit*amount));
+  s.vx+=dv*(c*x+u*y);s.vy+=dv*(c*y-u*x);
+  s.energy=Math.max(0,charge()-amount);
+  s.pulsedAt=s.t;s.pulseX=x;s.pulseY=y;
+  if(s.energy<1e-9){s.energy=0;s.field.done=true;}
+ }
+ function aim(e){
+  if(!e.active){s.field=null;return;}
+  if(s.field){
+   Object.assign(s.field,{x:e.x,y:e.y,table:e.table});
+   return;
+  }
+  if(!freeBall()||charge()+1e-9<minimum)return;
+  s.field={x:e.x,y:e.y,table:e.table,start:s.t};
+  push(minimum);
+  events.push({t:s.t,kind:'momentum',x:e.x,y:e.y});
+ }
+ function advanceMomentum(dt){
+  if(s.field&&!freeBall())s.field.done=true;
+  if(s.field&&!s.field.done){
+   // Allow a normal tap before charging for a sustained press.
+   if(s.t-s.field.start>=.12*rate)push(Math.min(charge(),(1-minimum)*dt/(.6*rate)));
+  }else if(charge()<1&&s.pulsedAt!==s.t){
+   s.energy=Math.min(1,s.energy+dt/(5*rate));
+  }
+ }
  function eventHit(c,nx,ny,before,after,extra={}){
   s.lastHit=s.t;
   let points=0,bonus=0;
@@ -976,7 +1107,12 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
  function step(){
   if(s.drained)return;const dt=TABLE.step,previous={x:s.x,y:s.y,z:s.z||0};s.t+=dt;
   // Controls sampled at a tick boundary first affect the next step, including on replay.
-  while(cursor<inputs.length&&inputs[cursor].t<s.t-1e-10){const e=inputs[cursor++];for(const p of s.paddles)if(p.side===e.side)p.held=e.down;}
+  while(cursor<inputs.length&&inputs[cursor].t<s.t-1e-10){
+   const e=inputs[cursor++];
+   if(e.momentum)aim(e);
+   else for(const p of s.paddles)if(p.side===e.side)p.held=e.down;
+  }
+  advanceMomentum(dt);
   // Scale stroke duration to keep coil speed in table units unchanged.
   for(const p of s.paddles){const rest=p.rest??TABLE.rest,up=p.side<0?TABLE.raised:Math.PI-TABLE.raised,down=p.side<0?rest:Math.PI-rest,target=p.held?up:down,strokeTime=(p.held&&p.pivotY==null?.325:.35)*(.88/TABLE.worldSpeed),change=clamp(target-p.angle,-(TABLE.raised-rest)/(strokeTime*rate)*dt,(TABLE.raised-rest)/(strokeTime*rate)*dt);p.angle+=change;p.omega=change/dt;}
   if(s.cradle){
@@ -996,14 +1132,15 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
  }
  function moveBall(dt){
   let dx,dy;
+  if(s.guided&&s.launchPower===0)return;
   if(s.guided&&s.t===dt){
-   eventHit({kind:'plunger',id:'plunger',tone:'gold'},0,1,-10,0);
+   eventHit({kind:'plunger',id:'plunger',tone:'gold'},0,1,-10*(s.launchPower??1),0);
   }
   if(s.guided){
    // A short spring stroke accelerates the ball. It sheds speed as it
-   // climbs the shooter lane, then follows the arch at the old exit speed.
+   // climbs the shooter lane. A full stroke keeps the original randomized path.
    const straight=TABLE.straightEnd-1.6,radius=4.35;
-   const exitSpeed=(15.5-1.6+radius*2.3)/2.3*(s.launchScale??1);
+   const exitSpeed=(15.5-1.6+radius*2.3)/2.3*(s.launchScale??1)*(s.launchPower??1);
    const stroke=.08,peak=exitSpeed*3.65;
    const rise=(2*straight-peak*stroke)/(peak+exitSpeed);
    const t=s.t-stroke;
@@ -1011,6 +1148,12 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
    if(t<0){
     speed=peak*s.t/stroke;
     distance=speed*s.t/2;
+   }else if(peak*peak<2*gravity*(straight-peak*stroke/2)){
+    // A soft plunge runs out of energy before the gate. Roll back down
+    // the same incline and stop at the spring without entering the drain.
+    speed=peak-gravity*t;
+    distance=peak*stroke/2+(peak+speed)*t/2;
+    if(distance<=0){distance=speed=0;s.returned=true;}
    }else if(t<rise){
     speed=peak+(exitSpeed-peak)*t/rise;
     distance=peak*stroke/2+(peak+speed)*t/2;
@@ -1128,7 +1271,7 @@ function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TA
  }
  function seek(t){if(t<s.t-TABLE.step){reset(false);}while(s.t+TABLE.step<=t+1e-9&&!s.drained)step();return s;}
  reset();
- return {get state(){return s;},inputs,events,trace,control,seek,reset(){fixture=null;return reset();},fixture(value){fixture=structuredClone(value);reset();return s;},geometry:paddleGeometry,rate,step};
+ return {get state(){return s;},inputs,events,trace,control,momentum,charge,freeBall,seek,reset(){fixture=null;return reset();},fixture(value){fixture=structuredClone(value);reset();return s;},geometry:paddleGeometry,rate,step};
 }
 
 return {TABLE,createTableGame,paddleGeometry}})();
@@ -2959,7 +3102,7 @@ function drawScene(s,mode,elapsed,now){
  shade.position.copy(centre);shade.position.z+=.016-radius;shade.scale.setScalar(radius*3.45);
  shade.quaternion.setFromUnitVectors(up,surface?surface.n.clone().cross(surface.t).normalize():up);
  shade.visible=true;gate.visible=s.gateClosed;
- plunger.scale.y=zoom?.845-.075*easeInOut(7.15,8.32,elapsed):s.t<.05?1.063:1;
+ plunger.scale.y=s.launchPower===0?.845-.0019*launchPower:s.t<.05?1.063:1;
  for(let i=0;i<paddles.length;i++)paddles[i].rotation.z=s.paddles[i].angle;
  for(let i=0;i<lamps.length;i++)lamps[i].material.color.set(s.targetMask&(1<<i)?ice:i<3?C.gold:C.cyan);
  for(const item of bumperLights.values())item.litAt=-Infinity;
@@ -3028,6 +3171,19 @@ function drawScene(s,mode,elapsed,now){
    cameraAt(nozzle,focus,mix(vertical?83:113,vertical?70:Math.atan(.61*camera.aspect)*360/Math.PI,glance));
  }
  camera.near=zoom?.002:.022;camera.updateProjectionMatrix();
+ if(mode==='overview'){
+   // Keep the bottom drain above the circular controller in every aspect ratio.
+   // Move the projection only, so the simulated ball and its marker agree.
+   camera.updateMatrixWorld();
+   const near=new V(0,TABLE.bottom,0).project(camera).y;
+   const far=new V(0,TABLE.top,0).project(camera).y;
+   const top=1-2*(vertical?(innerWidth<=555?114:90):innerWidth<760?56:25)/innerHeight;
+   const bottom=1-2*($('paddles').getBoundingClientRect().top-9)/innerHeight;
+   const scale=clamp((top-bottom)/(far-near),.18,1);
+   const m=camera.projectionMatrix.elements;
+   m[0]*=scale;m[5]*=scale;m[9]=(near+far)*scale/2-(top+bottom)/2;
+   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+ }
  updateLounge(s,centre,mode,elapsed);
  updateSaucer(s);
  greet(s,mode,fwd);
@@ -3314,7 +3470,9 @@ function controls(){
  $('cam').title=view==='overview'?'Switch to Chase · Practice':view==='chase'?'Switch to cockpit':'Switch to table';
  $('ballNo').textContent=round===4?'Extra':'Ball '+round;
  $('paddles').hidden=state==='entry';
+ $('launcher').hidden=state!=='play'||!atSpring();
  $('hud').classList.toggle('boarding',state==='entry');
+ $('hud').classList.toggle('table-view',view==='overview');
  $('skip').hidden=state!=='entry';$('stats').hidden=home||modal||state==='entry';
  $('backIn').hidden=view!=='overview'||state!=='play';
  if(home)$('lead').textContent='Three balls in the cockpit. Chase is for practice only.';
@@ -3333,16 +3491,77 @@ function begin(nextBall=false){
   practice=false;prior=0;round=1;extra=false;priorSets=0;ballTotals=[];matchDraw=null;
   view='cockpit';
  }
- game.fixture({...launchSettings(),lastJoke:lastTollJoke,tollReserve:round===4?prior-prior%100:prior});
+ ballSetup={...launchSettings(),lastJoke:lastTollJoke,tollReserve:round===4?prior-prior%100:prior};
+ seatBall();
  targetDisplay(game.state);
  showPoints(prior,true);
  change('entry');
  if(nextBall)timer=7.08;
 }
+const launcher=$('launcher'),powerInput=$('pullPower'),grip=$('pullGrip');
+let ballSetup,pull=null,launchPower=0;
+function atSpring(){return game.state.launchPower===0;}
+function seatBall(){
+ cancelPull();
+ launcher.classList.remove('firing');
+ game.fixture({...ballSetup,launchPower:0});
+ clock=0;
+}
+function setPower(value){
+ const power=Math.round(clamp(value,0,100));
+ if(!launchPower&&power)sound.play('pull',.42,.4,.89);
+ launchPower=power;
+ powerInput.value=power;
+ $('pullReadout').textContent=power+'%';
+ launcher.style.setProperty('--offset',power*(powerInput.clientHeight-grip.offsetHeight)/100+'px');
+}
+function cancelPull(){
+ pull=null;
+ if(launchPower)setPower(0);
+}
+function firePull(){
+ const power=launchPower;
+ pull=null;
+ if(!power||state!=='play'||!atSpring())return;
+ sound.unlock();
+ launcher.classList.add('firing');
+ setPower(0);
+ game.fixture({...ballSetup,launchPower:power/100});
+ // A second finger may already be holding a flipper.
+ for(const side of new Set([...fingers.values(),...batKeys.values()]))game.control(side,true);
+ clock=0;lastFrame=performance.now();
+}
+function movePull(e){
+ if(pull?.id!==e.pointerId)return;
+ setPower(pull.start+100*(e.clientY-pull.y)/pull.travel);
+}
+powerInput.onpointerdown=e=>{
+ e.preventDefault();
+ if(e.button!==0||pull||state!=='play'||!atSpring())return;
+ sound.unlock();
+ powerInput.setPointerCapture(e.pointerId);
+ pull={id:e.pointerId,y:e.clientY,travel:Math.max(1,powerInput.clientHeight-grip.offsetHeight),start:launchPower};
+};
+powerInput.onpointermove=movePull;
+powerInput.onpointerup=e=>{
+ if(pull?.id!==e.pointerId)return;
+ movePull(e);firePull();
+};
+powerInput.onpointercancel=powerInput.onlostpointercapture=e=>{
+ if(pull?.id===e.pointerId)cancelPull();
+};
+powerInput.oninput=()=>{if(!pull&&atSpring())setPower(powerInput.valueAsNumber);};
+powerInput.onkeydown=e=>{
+ if(e.code==='Enter'&&!pull){e.preventDefault();firePull();}
+};
+function windSpring(now){
+ if(pull?.key)setPower((now-pull.time)/10);
+}
 function switchView(){
  if(state!=='play')return;
  sound.unlock();
  view=modes[(modes.indexOf(view)+1)%3];
+ if(aimX||aimY)game.momentum(aimX,aimY,view==='overview');
  if(view==='chase')practice=true;
  controls();
 }
@@ -3436,13 +3655,14 @@ function hold(side,down){
  if(game.control(side,down))sound.play(down?'flip':'release',down?.51:.28,-side*.65);
  $(side===1?'left':'right').classList.toggle('held',down);
 }
-function release(){hold(1,false);hold(-1,false);$('left').classList.remove('held');$('right').classList.remove('held');}
+const fingers=new Map();
+function release(){cancelPull();clearDrive();fingers.clear();batKeys.clear();hold(1,false);hold(-1,false);$('left').classList.remove('held');$('right').classList.remove('held');}
 function pause(){
  if(!['entry','play'].includes(state))return;
  release();sound.stop();pausedFrom=state;state='paused';controls();active=true;
  $('headline').textContent='Paused';$('resume').textContent='Continue';
  $('over').textContent=pausedFrom==='entry'?'Skip entry':view==='overview'?'Return to Cockpit':'Overview';
- $('hint').textContent='Left flips purple. Right flips orange. Skyway pays 1,500 if the collector sleeps. Awake, he takes 2,000. Light all six for 2,000. Each remaining light pays 100.';
+ $('hint').textContent='360 Momentum · Press around the center dot to push. Hold for more power. Q and E push sideways, W and S push forward or back. A and D flip.';
 }
 $('resume').onclick=()=>{
  if(state==='end'){
@@ -3464,29 +3684,110 @@ $('play').onclick=()=>board.play();
 $('guidePlay').onclick=()=>{$('guide').close();board.play();};
 $('guidePlay').hidden=false;
 $('skip').onclick=()=>{if(state==='entry'){timer=Math.max(timer,7.09);$('skip').hidden=true;}};
-$('backIn').onclick=()=>{sound.unlock();view='cockpit';controls();};
+$('backIn').onclick=()=>{sound.unlock();view='cockpit';if(aimX||aimY)game.momentum(aimX,aimY,false);controls();};
 $('pause').onclick=pause;$('cam').onclick=switchView;
 // Touch release and keyboard activation are opportunities to resume Web Audio.
 // Do not try to unlock from animation frames, blur, or cancelled touches.
 $('paddles').addEventListener('pointerup',()=>{if(state==='play')sound.unlock();},true);
+const pads=$('paddles'),coil=$('coil'),coilLabel=coil.querySelector('span'),dial=$('momentum');
+const directions={KeyQ:[-1,0],KeyW:[0,1],KeyE:[1,0],KeyS:[0,-1],
+ Numpad1:[-1,-1],Numpad2:[0,-1],Numpad3:[1,-1],Numpad4:[-1,0],
+ Numpad6:[1,0],Numpad7:[-1,1],Numpad8:[0,1],Numpad9:[1,1]};
+const driveKeys=new Set(),batKeys=new Map();
+let pilotTouch=null,aimX=0,aimY=0,lastCoil='';
+function displayCharge(s){
+ const level=Math.floor(game.charge()*100+1e-7);
+ const status=!game.freeBall()?'locked':game.charge()+1e-9<1/3?'low':'ready';
+ const pulse=s.pulsedAt!=null&&s.t-s.pulsedAt<.24*rate;
+ const angle=pulse?Math.round(Math.atan2(s.pulseX,s.pulseY)*180/Math.PI):null;
+ const key=status+level+':'+angle;
+ if(lastCoil===key)return;
+ lastCoil=key;
+ pads.dataset.coil=status;
+ pads.dataset.pulse=pulse?'on':'';
+ if(pulse)$('needle').style.transform='rotate('+angle+'deg)';
+ $('energy').setAttribute('stroke-dasharray',level+' 100');
+ coil.setAttribute('aria-valuenow',level);
+ coilLabel.textContent=status==='locked'?'Lock':level+'%';
+ dial.setAttribute('aria-disabled',String(status!=='ready'&&(!s.field||s.field.done)));
+}
+function setAim(x,y){
+ if(x===aimX&&y===aimY)return;
+ if(game.momentum(x,y,view==='overview')){aimX=x;aimY=y;}
+}
+function clearDrive(){
+ pilotTouch=null;driveKeys.clear();setAim(0,0);
+}
+function pointDial(e){
+ const b=dial.getBoundingClientRect(),x=e.clientX-(b.left+b.width/2),y=b.top+b.height/2-e.clientY;
+ if(Math.hypot(x,y)<b.width*.12)setAim(0,0);
+ else setAim(x,y);
+}
+dial.onpointerdown=e=>{
+ if(state!=='play'||e.button!==0||pilotTouch!==null||driveKeys.size)return;
+ e.preventDefault();sound.unlock();
+ if(!game.freeBall()||game.charge()+1e-9<1/3)return;
+ pilotTouch=e.pointerId;dial.setPointerCapture(pilotTouch);
+ pointDial(e);
+};
+dial.onpointermove=e=>{if(e.pointerId===pilotTouch)pointDial(e);};
+dial.onpointerup=dial.onpointercancel=dial.onlostpointercapture=e=>{
+ if(e.pointerId===pilotTouch)clearDrive();
+};
+function keyAim(){
+ let x=0,y=0;
+ for(const key of driveKeys){x+=directions[key][0];y+=directions[key][1];}
+ setAim(x,y);
+}
+function updateBat(side){
+ hold(side,[...fingers.values(),...batKeys.values()].includes(side));
+}
 for(const [name,side]of [['left',1],['right',-1]]){
  const el=$(name);
- el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);hold(side,true);};
- el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>hold(side,false);
+ el.onpointerdown=e=>{
+   if(e.button!==0||state!=='play')return;
+   e.preventDefault();el.setPointerCapture(e.pointerId);
+   fingers.set(e.pointerId,side);updateBat(side);
+ };
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{
+   if(fingers.delete(e.pointerId))updateBat(side);
+ };
 }
 const keySide=e=>['KeyA','ArrowLeft'].includes(e.code)?1:['KeyD','ArrowRight'].includes(e.code)?-1:0;
 addEventListener('keydown',e=>{
- if(e.repeat||board.panel.open||$('guide').open)return;
- if(keySide(e)){if(state==='play')sound.unlock();hold(keySide(e),true);}
- else if(e.code==='KeyC'&&state==='play')switchView();
+ if(e.repeat||board.panel.open||$('guide').open||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.code==='Space'&&state==='play'&&atSpring()&&e.target.tagName!=='BUTTON'){
+   e.preventDefault();
+   if(!pull){sound.unlock();pull={key:true,time:performance.now()-launchPower*10};}
+ }else if(keySide(e)&&state==='play'){
+   sound.unlock();batKeys.set(e.code,keySide(e));updateBat(keySide(e));
+ }else if(directions[e.code]&&state==='play'&&pilotTouch===null){
+   sound.unlock();driveKeys.add(e.code);keyAim();
+ }else if(e.code==='KeyC'&&state==='play')switchView();
  else if(e.code==='Escape')pause();
 });
-addEventListener('keyup',e=>{if(keySide(e))hold(keySide(e),false);});
+addEventListener('keyup',e=>{
+ if(e.code==='Space'&&pull?.key){e.preventDefault();windSpring(performance.now());firePull();}
+ if(batKeys.delete(e.code))updateBat(keySide(e));
+ if(driveKeys.delete(e.code))keyAim();
+});
 addEventListener('blur',release);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();sound.stop();}});
-addEventListener('resize',()=>{size();active=true;});
+addEventListener('resize',()=>{cancelPull();size();active=true;});
 function visor(s,mode){
  const w=glass.width,h=glass.height;ctx.clearRect(0,0,w,h);
+ const age=(s.t-(s.pulsedAt??-Infinity))/rate;
+ if(age<.35&&(mode==='cockpit'||mode==='chase'||mode==='overview')){
+   const target=mode==='overview'?ball.position.clone().project(camera):null;
+   ctx.save();
+   ctx.translate(target?w*(1+target.x)/2:w/2,target?h*(1-target.y)/2:h*.48);
+   ctx.rotate(Math.atan2(s.pulseX,s.pulseY));
+   ctx.globalAlpha=1-age/.35;
+   ctx.shadowColor='#0b2b49';ctx.shadowBlur=4;ctx.lineWidth=3;
+   ctx.strokeStyle='#70ffff';ctx.lineCap='round';ctx.lineJoin='round';
+   ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(0,-40);
+   ctx.moveTo(-6,-33);ctx.lineTo(0,-40);ctx.lineTo(6,-33);ctx.stroke();ctx.restore();
+ }
  if(mode==='overview'){
    const marker=ball.position.clone().project(camera);
    const x=w*(1+marker.x)/2,y=h*(1-marker.y)/2;
@@ -3529,19 +3830,23 @@ function frame(now){
  if(state==='entry'||state==='intro')timer+=state==='intro'?Math.min((now-(frame.lastIntro||now))/1000,.1):dt;
  frame.lastIntro=now;
  if(state==='entry'){
-   for(const [at,name,gain,pitch] of [[1.67,'bell',.11,1.26],[3.06,'flip',.14,1.03],[3.41,'flip',.14,1.21],[4.96,'beam',.13,.82],[6.44,'drop',.21,.78],[6.65,'release',.26,.93],[7.28,'pull',.42,.89]]){
+   for(const [at,name,gain,pitch] of [[1.67,'bell',.11,1.26],[3.06,'flip',.14,1.03],[3.41,'flip',.14,1.21],[4.96,'beam',.13,.82],[6.44,'drop',.21,.78],[6.65,'release',.26,.93]]){
      if(beforeEntry<at&&timer>=at)sound.play(name,gain,0,pitch);
    }
    if(timer>=7.07)$('skip').hidden=true;
    if(timer>=boardingTime)change('play');
  }
- if(state==='play'){
+ if(state==='play'&&atSpring()){
+   windSpring(now);
+ }else if(state==='play'){
    const before=game.state.t;
    clock+=dt*rate;const s=game.seek(clock);
+   if(!launcher.hidden&&clock>=.22*rate)launcher.hidden=true;
    for(let j=game.events.length-1;j>=0;j--){
       const e=game.events[j];
       if(e.t<=before)break;
       if(e.kind==='boost')sound.play('bell',.27,0,1.3);
+      else if(e.kind==='momentum')sound.play('beam',.32,e.x*.65,1.32);
       else if(e.kind==='gate'){lastTollJoke=e.joke;sound.play('drop',.42,0,.75);}
       else if(e.kind==='toll')sound.play('clack',.4,0,.82);
       else if(e.kind==='speech')speakToll(s);
@@ -3555,13 +3860,14 @@ function frame(now){
      inChute=Math.abs(s.x)>3.65&&s.x<4.05&&s.x>-4.1;
    }else if(s.guided||s.y>6.2)inChute=false;
    $('chuteAlert').hidden=!inChute;
+   if(s.returned){seatBall();controls();}
    if(s.drained){release();finish();}
  }
  const s=game.state,mode=state==='intro'?'intro':state==='entry'||(state==='paused'&&pausedFrom==='entry')?'entry':view;
  drawScene(s,mode,timer,now);visor(s,mode);targetDisplay(s);
- if(state==='play')showPoints(prior+s.score);
+ if(state==='play'){showPoints(prior+s.score);displayCharge(s);}
  const heldSide=s.cradle===1?'Purple':'Orange';
- const message=inChute||mode==='intro'?'':s.cradle?heldSide+' · Release to roll':s.rollSide?(s.rollSide===1?'Purple':'Orange')+' · Tap again to shoot':mode==='entry'?'Boarding · Skyway':s.ramp?tollMessage(s):s.lastAward&&s.t-s.lastAward.t<rate*.68?(s.lastAward.label==='Target bank bonus'?'Set complete · +2,000 bonus':'+'+pointsText(s.lastAward.points)+'  '+s.lastAward.label):s.guided?'Launch':s.t<.65?'Gold arrows · Skyway':'';
+ const message=inChute||mode==='intro'?'':s.cradle?heldSide+' · Release to roll':s.rollSide?(s.rollSide===1?'Purple':'Orange')+' · Tap again to shoot':mode==='entry'?'Boarding · Skyway':s.ramp?tollMessage(s):s.lastAward&&s.t-s.lastAward.t<rate*.68?(s.lastAward.label==='Target bank bonus'?'Set complete · +2,000 bonus':'+'+pointsText(s.lastAward.points)+'  '+s.lastAward.label):atSpring()?(launchPower?'Release to launch':'Pull down to launch'):s.guided&&s.vy<0?'Rolling back':s.guided?'Launch':s.t<.65?'Gold arrows · Skyway':'';
  if(previous!==message){
    $('message').textContent=message;
    $('message').classList.toggle('toll',!!s.ramp);
