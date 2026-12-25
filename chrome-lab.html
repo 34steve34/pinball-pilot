@@ -214,6 +214,12 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 #drawPanel.won b{color:#87ffcb;box-shadow:0 0 0 1px #7bffce,0 0 9px #27f9af55}
 #drawPanel.won #drawStatus{color:#87ffcb}
 #message.toll{top:auto;bottom:21%;border:1px solid #ffce6f;border-radius:7px;background:#081932ed;color:#ffde97;padding:5px 12px;font-weight:850;text-shadow:none;font-size:clamp(14px,3.6vmin,22px);width:max-content;max-width:90vw;white-space:normal;text-align:center;text-wrap:balance}
+#tollBill{position:absolute;left:0;top:55px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px;padding:7px 11px 9px;border:2px solid #ffb352;border-radius:10px;background:linear-gradient(#9c201a,#480c18);box-shadow:inset 0 1px #ffdb8c66,0 3px 10px #03071499;font:900 clamp(23px,6vmin,33px)/1 system-ui;color:#fff6d1}
+#tollBill span{font-size:.52em;text-transform:uppercase;letter-spacing:.08em;color:#ffcd75}
+#tollAmount{font-weight:950;font-variant-numeric:tabular-nums;text-shadow:0 2px 1px #4d0612}
+#tollBill div{grid-column:1/-1;height:5px;background:linear-gradient(to right,#ffce60 var(--paid),#270914 var(--paid));mask:repeating-linear-gradient(to right,black 0 calc(100% / var(--steps) - 2px),transparent 0 calc(100% / var(--steps)))}
+@media(max-width:555px){#tollBill{top:81px}}
+@media(min-width:556px){#hud.table-view #tollBill{top:104px}}
 #resume:disabled{opacity:.78;cursor:wait}
 /* The bright rim measures one shared charge in thirds. */
 #hud{--dial:clamp(88px,29vmin,130px)}
@@ -324,13 +330,14 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 <p>Tap left for the purple flippers, right for orange. Use the floor lines to time your shot. Hold a flipper up to catch a return. Release to let the ball roll, then tap the same button again. Hit near the tip for power.</p>
 <p><b>360 Momentum</b> Touch the ring in the direction you want to push. Up follows the camera. Tap for a third of a charge or hold for a stronger push. The dot is neutral. The ring refills in five seconds. Q and E push left and right, W and S push forward and back. Combine keys for diagonals. A and D flip.</p>
 <p><b>Watch the stripes!</b> Red side chutes take you straight out, past both flippers. Green arrows lead back to a flipper.</p>
-<p><b>Skyway toll</b> Shoot up either gold arrow. The collector sleeps 85% of the time. Slip past him and exit for 1,500 points. If he’s awake, he stops you and takes 2,000 instead. Weak shots roll back.</p>
+<p><b>Skyway toll</b> Shoot up either gold arrow. The collector sleeps 85% of the time. Slip past him and exit for 1,500 points. If he’s awake, he takes up to 2,000 points, 200 at a time. Weak shots roll back.</p>
 <p><b>UFO · 2,000</b> Find the alien under the green beam. The clown pays 1,000. Light all six side targets for an extra 2,000. Each remaining light pays 100 when you drain.</p>
 <p><b>High scores</b> After ball three, match your last two digits to the draw for an extra ball. You have a 1 in 10 chance. Table view keeps your score eligible. Switching to Chase makes the rest of the game practice only.</p>
-<footer><small>Pinball Pilot · v0.2.13</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
+<footer><small>Pinball Pilot · v0.2.14</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
 <div id="hud" hidden><div id="top"><div id="score"><small id="ballNo">Ball 1</small><span id="points">0</span><div id="bank" role="img" aria-label="0 of 6 targets"><div id="leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="targetCount">0/6</span><span id="sets">Sets 0</span></div></div>
 <button id="skip" hidden>Skip entry</button><button id="cam">View</button><button id="pause">Pause</button></div>
 <button id="backIn" hidden>Back to seat</button><div id="message"></div><div id="chuteAlert" role="status" hidden><b>⚠ SIDE CHUTE</b>Straight past the flippers!</div>
+<div id="tollBill" role="status" hidden><span>Toll</span><strong id="tollAmount"></strong><div aria-hidden="true"></div></div>
 <div id="launcher" hidden>
  <output id="pullReadout" for="pullPower" aria-live="off">0%</output>
  <div id="pullTrack">
@@ -2107,7 +2114,7 @@ function launchSettings(random=Math.random){
 
 
 
-const toll={fee:2000,stop:rampLength/2,contact:.235,wake:.52,pay:.38,speak:1.05,pitch:.96};
+const toll={fee:2000,step:200,interval:.4,stop:rampLength/2,contact:.235,wake:.52,pay:.38,speak:1.05,pitch:.96};
 const tollLines=[[{"name":"toll-county-0","caption":"The toll is 500 for the county…","seconds":2.3149375,"mouth":[0,5,5,0,3,3,9,9,8,4,6,4,2,0,6,9,9,9,6,2,1,7,9,7,3,3,7,8,3,1,1,5,5,3,4,1,2,8,9,8,2,2,4,2,0,0,0]},{"name":"toll-county-1","caption":"and 1,500 for me.","seconds":1.6530625,"mouth":[0,7,8,6,1,5,3,0,2,3,7,7,5,3,3,9,8,4,2,6,9,5,1,0,3,8,7,5,5,4,1,0,0,0]},{"name":"toll","caption":"Have a nice day!","seconds":0.95,"mouth":[0,1,8,8,3,8,6,6,9,8,6,4,0,3,6,5,1,0,0]}],[{"name":"toll-boat-0","caption":"The bridge is paid for.","seconds":1.3486875,"mouth":[0,5,6,1,4,8,9,2,3,5,4,3,0,1,6,7,5,1,0,1,7,9,8,6,1,0,0]},{"name":"toll-boat-1","caption":"Now we’re working on my boat.","seconds":1.7073125,"mouth":[1,6,8,9,9,9,4,6,8,7,6,4,9,9,4,1,5,6,5,4,8,7,5,7,9,7,2,3,8,6,3,1,0,0,0]},{"name":"toll","caption":"Have a nice day!","seconds":0.95,"mouth":[0,1,8,8,3,8,6,6,9,8,6,4,0,3,6,5,1,0,0]}],[{"name":"toll-quiet-0","caption":"I let the last guy through for free.","seconds":2.0495625,"mouth":[1,9,7,4,8,9,2,1,7,4,5,9,9,6,4,1,0,2,8,9,8,3,0,2,4,7,7,5,0,2,7,6,1,3,7,7,5,4,2,0,0]},{"name":"toll-quiet-1","caption":"He was quieter.","seconds":1.0160625,"mouth":[0,3,6,5,4,6,5,4,0,1,7,9,8,6,5,4,4,2,1,0,0]},{"name":"toll","caption":"Have a nice day!","seconds":0.95,"mouth":[0,1,8,8,3,8,6,6,9,8,6,4,0,3,6,5,1,0,0]}],[{"name":"toll-customer-0","caption":"You’re my first customer today.","seconds":1.83325,"mouth":[0,4,6,9,9,5,9,9,5,0,1,9,9,6,4,0,0,2,6,9,5,3,1,7,5,8,6,1,2,5,3,6,6,4,1,0,0]},{"name":"toll-customer-1","caption":"Well, the first one I’ve seen.","seconds":2.2460625,"mouth":[1,6,9,7,8,5,2,1,0,0,0,0,0,0,0,0,0,2,7,3,0,3,9,9,3,3,1,2,8,9,8,6,9,8,3,3,5,3,7,6,4,2,1,0,0]},{"name":"toll","caption":"Have a nice day!","seconds":0.95,"mouth":[0,1,8,8,3,8,6,6,9,8,6,4,0,3,6,5,1,0,0]}],[{"name":"toll-round-0","caption":"I don’t set the toll.","seconds":1.2684375,"mouth":[0,9,9,4,5,9,9,5,2,5,4,9,6,1,4,6,2,3,7,8,7,4,1,0,0,0]},{"name":"toll-round-1","caption":"I just spend it.","seconds":1.0865625,"mouth":[0,9,8,2,4,9,7,4,4,4,3,0,8,9,7,5,6,4,1,0,0,0]},{"name":"toll","caption":"Have a nice day!","seconds":0.95,"mouth":[0,1,8,8,3,8,6,6,9,8,6,4,0,3,6,5,1,0,0]}]];
 const tollScripts=tollLines.map(lines=>{
  let time=toll.speak;
@@ -2133,11 +2140,13 @@ function tollAge(s){return s.ramp?.stoppedAt==null?-1:(s.t-s.ramp.stoppedAt)/rat
 function tollCue(s){return tollScripts[s.ramp?.joke]?.cues[s.ramp.line];}
 function waitAtGate(s,r,events){
  const age=tollAge(s),script=tollScripts[r.joke];
- if(age>=toll.pay&&r.paid==null){
-   // The ball can use banked points, but the game total cannot go below zero.
-   r.paid=Math.min(toll.fee,s.score+(s.tollReserve||0));
-   s.score-=r.paid;
-   events.push({kind:'toll',t:s.t,points:-r.paid,total:s.score});
+ // Schedule each deduction on the simulation clock so pause and replay
+ // preserve the exact number of payments, even across a slow frame.
+ if(r.paid<r.due&&age>=toll.pay+r.paid/toll.step*toll.interval){
+   const amount=Math.min(toll.step,r.due-r.paid);
+   r.paid+=amount;
+   s.score-=amount;
+   events.push({kind:'toll',t:s.t,points:-amount,total:s.score});
  }
  if(age>=script.cues[r.line+1]?.start){
    r.line++;
@@ -2229,6 +2238,9 @@ function moveAlongRamp(s,dt,events){
  s.travelYaw=advanceHeading(s.travelYaw,s.vx,s.vy);
  if(stopping){
    r.stoppedAt=s.t;r.approachSpeed=Math.abs(r.v);
+   // Freeze the actual charge when the gate closes, including banked points.
+   r.due=clamp(s.score+(s.tollReserve||0),0,toll.fee);
+   r.paid=0;
    r.v=r.side=s.vx=s.vy=s.vz=0;
    r.joke=pickJoke(s);r.line=-1;
    events.push({kind:'gate',t:s.t,joke:r.joke});
@@ -3266,8 +3278,9 @@ function splitFlaps(output){
  return (amount,snap=false)=>{
    if(last===amount&&!snap)return;
    const digits=String(amount).padStart(6,'0');
-   const animate=!snap&&last!==null&&amount>last&&!reducedMotion.matches;
-   if(animate)flapSound();
+   const animate=!snap&&last!==null&&!reducedMotion.matches;
+   // The collector supplies his own clack for each downward step.
+   if(animate&&amount>last)flapSound();
    output.textContent=amount.toLocaleString('en-US');
    last=amount;
    while(reels.length>digits.length)reels.pop().remove();
@@ -3808,15 +3821,34 @@ function speakToll(s){
    sound.play(cue.name,.93,0,toll.pitch,0,0,(age-cue.start)*toll.pitch);
  }
 }
+const bill=$('tollBill');
+function displayToll(s){
+ const r=s.ramp;
+ if(!r?.due||state!=='play'){
+   if(!bill.hidden)bill.hidden=true;
+   return;
+ }
+ const steps=Math.ceil(r.due/toll.step);
+ if(bill.hidden||bill.dataset.due!==String(r.due)){
+   bill.dataset.due=r.due;
+   $('tollAmount').textContent='−'+pointsText(r.due);
+   bill.style.setProperty('--steps',steps);
+   bill.hidden=false;
+ }
+ if(bill.dataset.paid!==String(r.paid)){
+   bill.dataset.paid=r.paid;
+   bill.style.setProperty('--paid',100*Math.ceil(r.paid/toll.step)/steps+'%');
+ }
+}
 function tollMessage(s){
  const r=s.ramp;
  if(r.dir!==r.entry)return 'Rolling back';
  if(r.stoppedAt==null)return (toll.stop-r.d)*r.entry>0?'Skyway · Toll ahead':'Fast asleep · +1,500 at exit';
- if(r.released)return r.paid?'Toll paid · −'+pointsText(r.paid):'No points to collect';
+ if(r.released)return r.paid?'Toll paid':'No points to collect';
  const cue=tollCue(s);
  if(cue)return '“'+cue.caption+'”';
- if(r.paid!=null)return r.paid?'Toll · −'+pointsText(r.paid):'No points to collect';
- return 'Toll gate · 2,000';
+ if(!r.due)return 'No points to collect';
+ return r.paid<r.due?'Collecting toll…':'Toll paid';
 }
 function frame(now){
  const dt=Math.min(.09,(now-lastFrame)*.001||0);lastFrame=now;
@@ -3844,7 +3876,7 @@ function frame(now){
       if(e.kind==='boost')sound.play('bell',.27,0,1.3);
       else if(e.kind==='momentum')sound.play('beam',.32,e.x*.65,1.32);
       else if(e.kind==='gate'){lastTollJoke=e.joke;sound.play('drop',.42,0,.75);}
-      else if(e.kind==='toll')sound.play('clack',.4,0,.82);
+      else if(e.kind==='toll')sound.play('clack',.11,0,.82);
       else if(e.kind==='speech')speakToll(s);
       else if(e.label==='Skyway')sound.play('bell',.34,0,1.8);
       else sound.strike(e,s,cup);
@@ -3862,6 +3894,7 @@ function frame(now){
  const s=game.state,mode=state==='intro'?'intro':state==='entry'||(state==='paused'&&pausedFrom==='entry')?'entry':view;
  drawScene(s,mode,timer,now);visor(s,mode);targetDisplay(s);
  if(state==='play'){showPoints(prior+s.score);displayCharge(s);}
+ displayToll(s);
  const heldSide=s.cradle===1?'Purple':'Orange';
  const message=inChute||mode==='intro'?'':s.cradle?heldSide+' · Release to roll':s.rollSide?(s.rollSide===1?'Purple':'Orange')+' · Tap again to shoot':mode==='entry'?'Boarding · Skyway':s.ramp?tollMessage(s):s.lastAward&&s.t-s.lastAward.t<rate*.68?(s.lastAward.label==='Target bank bonus'?'Set complete · +2,000 bonus':'+'+pointsText(s.lastAward.points)+'  '+s.lastAward.label):atSpring()?(launchPower?'Release to launch':'Pull down to launch'):s.guided&&s.vy<0?'Rolling back':s.guided?'Launch':s.t<.65?'Gold arrows · Skyway':'';
  if(previous!==message){
