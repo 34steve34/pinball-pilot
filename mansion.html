@@ -1,4 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Pinball Pilot · The Mansion</title>
+<meta name="application-version" content="0.2.16">
 <meta name="theme-color" content="#081917">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="icon" href="./pilot-192.png">
@@ -24,6 +25,8 @@ i.on{background:#ffe69d;color:#352516;box-shadow:0 0 14px #ffbd56}
 #R{background:linear-gradient(#14756e,#114048)}#L.down,#R.down{filter:brightness(1.8);transform:translateY(3px)}
 #dial{width:78px;height:78px;position:relative;background:conic-gradient(#95fff3 var(--fill,100%),#1f3637 0);border-radius:50%;padding:0}
 #dial:before{content:'✥';position:absolute;inset:4px;background:#0b2020;border-radius:50%;display:grid;place-items:center;font:34px Georgia;color:#ffd394}
+#dial[data-coil=locked]{opacity:.64}
+#dial[data-coil=low]{background:conic-gradient(#ff9858 var(--fill),#1f3637 0)}
 #dot{position:absolute;width:12px;height:12px;background:#9efff6;border-radius:50%;transform:translate(-50%,-50%)}
 dialog{width:min(368px,94vw);background:#0e2826;color:#ffebbd;border:1px solid #dcaf69;border-radius:16px;padding:24px;text-align:center;max-height:94dvh;touch-action:pan-y}
 dialog::backdrop{background:#041211a8}dialog p{line-height:1.6;color:#f6ebd8}dialog button{width:100%;margin-top:6px}
@@ -143,7 +146,355 @@ function advanceHeading(previous,vx,vy){
   return previous+turn;
 }
 
-const TABLE={"step":0.0010416666666666667,"radius":0.06571428571428571,"length":1.94,"pivotX":2.25,"pivotY":2.72,"rest":-0.4015,"raised":0.95,"gravity":6.4,"maxSpeed":13,"worldSpeed":1.06,"scale":3.5,"straightEnd":19.5,"top":24.2,"bottom":0.4,"halfWidth":4.7};
+const {TABLE,createTableGame,paddleGeometry,launchSettings,slingCorners,lower}=(()=>{
+
+// Match the tapered top edge to the final return guide (25.36 degrees).
+const TABLE=Object.freeze({step:1/960,radius:.23/3.5,length:1.94,pivotX:2.25,pivotY:2.72,rest:-0.4015,raised:.95,gravity:6.4,maxSpeed:13,worldSpeed:1.06,scale:3.5,straightEnd:19.5,top:24.2,bottom:.4,halfWidth:4.7});
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2;
+const upperRight={side:1,id:'upper-right',pivotX:3.55,pivotY:17.45,length:1.65,rest:-.95};
+function paddleGeometry(side,angle,{pivotX=TABLE.pivotX,pivotY=TABLE.pivotY,length=TABLE.length}={}){
+ const pivot=[side*pivotX,pivotY],end=[pivot[0]+Math.cos(angle)*length,pivot[1]+Math.sin(angle)*length],profile=[];
+ for(let i=0;i<=12;i++){const a=angle+Math.PI/2-i*Math.PI/12;profile.push([end[0]+Math.cos(a)*.16,end[1]+Math.sin(a)*.16]);}
+ for(let i=0;i<=12;i++){const a=angle-Math.PI/2-i*Math.PI/12;profile.push([pivot[0]+Math.cos(a)*.24,pivot[1]+Math.sin(a)*.24]);}
+ return {pivot,end,profile};
+}
+function sweepBall(x,y,dx,dy,colliders,radius=TABLE.radius,gateClosed=true){
+ let best=null;
+ const accept=(u,nx,ny,c)=>{if(u>=-1e-8&&u<=1&&dx*nx+dy*ny< -1e-10&&(!best||u<best.u))best={u:Math.max(0,u),nx,ny,collider:c};};
+ function circle(cx,cy,r,c){const ox=x-cx,oy=y-cy,a=dx*dx+dy*dy,b=ox*dx+oy*dy,z=ox*ox+oy*oy-r*r,d=b*b-a*z;if(a<1e-16||d<0)return;const u=(-b-Math.sqrt(d))/a;if(u< -1e-8||u>1)return;accept(u,(ox+dx*u)/r,(oy+dy*u)/r,c);}
+ for(const c of colliders){if(c.kind==='launch-gate'&&!gateClosed)continue;const r=radius+c.r;if(c.type==='circle'){circle(c.x,c.y,r,c);continue;}
+  const [ax,ay]=c.a,[bx,by]=c.b,len=Math.hypot(bx-ax,by-ay),tx=(bx-ax)/len,ty=(by-ay)/len,nx=-ty,ny=tx,start=(x-ax)*nx+(y-ay)*ny,delta=dx*nx+dy*ny;
+  for(const side of [-1,1]){if(Math.abs(delta)<1e-12)continue;const u=(side*r-start)/delta,along=(x+dx*u-ax)*tx+(y+dy*u-ay)*ty;if(along>=0&&along<=len)accept(u,nx*side,ny*side,c);}
+  circle(ax,ay,r,c);circle(bx,by,r,c);
+ }
+ return best;
+}
+function nearestPaddle(ball,paddle){
+ const {pivot,profile}=paddleGeometry(paddle.side,paddle.angle,paddle);let best=null,inside=false;
+ for(let i=0,j=profile.length-1;i<profile.length;j=i++){
+  const a=profile[j],b=profile[i],dx=b[0]-a[0],dy=b[1]-a[1],u=clamp(((ball.x-a[0])*dx+(ball.y-a[1])*dy)/(dx*dx+dy*dy)),x=a[0]+u*dx,y=a[1]+u*dy,d=Math.hypot(ball.x-x,ball.y-y);
+  if(!best||d<best.distance){const length=Math.hypot(dx,dy);best={x,y,distance:d,outX:-dy/length,outY:dx/length,pivot};}
+  if((a[1]>ball.y)!==(b[1]>ball.y)&&ball.x<(b[0]-a[0])*(ball.y-a[1])/(b[1]-a[1])+a[0])inside=!inside;
+ }
+ return {...best,inside};
+}
+const qmul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+function createTableGame(colliders,{rate=TABLE.worldSpeed/TABLE.scale,gravity=TABLE.gravity,recordTrace=true}={}){
+ const inputs=[],events=[],trace=[];let cursor=0,s,fixture=null;
+ const scoreCooldown=new Map();
+ function reset(clearInputs=true){if(clearInputs)inputs.length=0;cursor=0;events.length=0;trace.length=0;scoreCooldown.clear();s={t:0,x:4.35,y:1.6,vx:0,vy:0,yaw:Math.PI,travelYaw:Math.PI,lastHit:-10,orientation:[0,0,0,1],distanceTravelled:0,phase:'shooter-lane',guided:true,gateClosed:false,drained:false,cradle:0,lookingUp:0,cradleLift:0,rollSide:0,paddleHits:0,poweredHits:0,bumperHits:0,score:0,targetMask:0,completedBanks:0,clownHits:0,lastAward:null,capture:null,captures:0,paddles:[{side:-1,id:'manual--1'},{side:1,id:'manual-1'},upperRight].map(p=>({...p,angle:p.side<0?TABLE.rest:Math.PI-(p.rest??TABLE.rest),omega:0,held:false}))};if(fixture)Object.assign(s,structuredClone(fixture));events.push({t:0,kind:'launch'});trace.push(structuredClone(s));return s;}
+ function control(side,down,t=s.t){if(s.drained)return false;const future=inputs.findIndex(e=>e.t>t);if(future>=0){inputs.splice(future);cursor=Math.min(cursor,inputs.length);}const last=inputs.findLast(e=>e.side===side&&e.t<=t);if((last?.down??false)===down)return false;inputs.push({t,side,down});inputs.sort((a,b)=>a.t-b.t);return true;}
+ // Screen-space input is replayed at the physics tick, including view changes.
+ const minimum=1/3,turnLimit=5*Math.PI/180;
+ function charge(){return s.energy??1;}
+ function freeBall(){return !s.guided&&!s.capture&&!s.ramp&&!s.cradle&&!s.drained;}
+ function momentum(x,y,table=false){
+  const size=Math.hypot(x,y);
+  if(!Number.isFinite(size))return false;
+  const last=inputs.findLast(e=>e.momentum&&e.t<=s.t);
+  if(size===0&&!last?.active)return false;
+  if(size&&(!freeBall()||(!last?.active&&charge()+1e-9<minimum)))return false;
+  const future=inputs.findIndex(e=>e.t>s.t);
+  if(future>=0)inputs.splice(future);
+  inputs.push({t:s.t,momentum:true,active:size>0,x:size?x/size:0,y:size?y/size:0,table});
+  return true;
+ }
+ function push(amount){
+  const {x,y,table}=s.field,yaw=table?0:s.yaw;
+  const c=Math.cos(yaw),u=Math.sin(yaw);
+  // The largest possible heading change from a vector of length d is
+  // asin(d/speed). Budget that angle per fraction of a charge, even on a drag.
+  const dv=Math.min(1.2*amount,Math.hypot(s.vx,s.vy)*Math.sin(turnLimit*amount));
+  s.vx+=dv*(c*x+u*y);s.vy+=dv*(c*y-u*x);
+  s.energy=Math.max(0,charge()-amount);
+  s.pulsedAt=s.t;s.pulseX=x;s.pulseY=y;
+  if(s.energy<1e-9){s.energy=0;s.field.done=true;}
+ }
+ function aim(e){
+  if(!e.active){s.field=null;return;}
+  if(s.field){
+   Object.assign(s.field,{x:e.x,y:e.y,table:e.table});
+   return;
+  }
+  if(!freeBall()||charge()+1e-9<minimum)return;
+  s.field={x:e.x,y:e.y,table:e.table,start:s.t};
+  push(minimum);
+  events.push({t:s.t,kind:'momentum',x:e.x,y:e.y});
+ }
+ function advanceMomentum(dt){
+  if(s.field&&!freeBall())s.field.done=true;
+  if(s.field&&!s.field.done){
+   // Allow a normal tap before charging for a sustained press.
+   if(s.t-s.field.start>=.12*rate)push(Math.min(charge(),(1-minimum)*dt/(.6*rate)));
+  }else if(charge()<1&&s.pulsedAt!==s.t){
+   s.energy=Math.min(1,s.energy+dt/(5*rate));
+  }
+ }
+ function eventHit(c,nx,ny,before,after,extra={}){
+  s.lastHit=s.t;
+  let points=0,bonus=0;
+  // Award only on an actual incoming collision; contact chatter cannot farm
+  // points. A completed bank lights all six targets again for another round.
+  if(c.kind!=='saucer'&&c.points&&before<-.22&&s.t-(scoreCooldown.get(c.id)??-Infinity)>.24*rate){
+   scoreCooldown.set(c.id,s.t);points=c.points;
+   if(c.kind==='target'&&Number.isInteger(c.targetIndex)){
+    s.targetMask|=1<<c.targetIndex;
+    if(s.targetMask===63){bonus=2000;s.completedBanks++;s.targetMask=0;}
+   }
+   if(c.kind==='clown')s.clownHits++;
+   s.score+=points+bonus;
+   s.lastAward={t:s.t,points:points+bonus,label:bonus?'Target bank bonus':c.label??c.kind,tone:c.tone};
+   events.push({t:s.t,kind:'score',id:c.id,points,bonus,total:s.score,label:s.lastAward.label});
+  }
+  events.push({t:s.t,kind:'collision',obstacle:c.kind,id:c.id,tone:c.tone,x:s.x,y:s.y,vx:s.vx,vy:s.vy,nx,ny,viewYaw:s.yaw,beforeNormalSpeed:before,afterNormalSpeed:after,points,bonus,...extra});
+ }
+ // The cup is a one-way trigger. Sweep tests only accept incoming crossings,
+ // so the kick from its centre can leave without re-triggering the rim.
+ function catchBall(c,nx,ny,before){
+  s.guided=false;s.phase='captured';s.captures++;
+  // The camera and ejector share the same aim throughout this capture.
+  const {kickX,kickY}=c.aim?c.aim(s):c;
+  s.capture={id:c.id,start:s.t,fromX:s.x,fromY:s.y,ticks:0,points:0,kickX,kickY};
+  s.vx=s.vy=0;
+  eventHit(c,nx,ny,before,0);
+  events.push({t:s.t,kind:'capture',id:c.id});
+ }
+ function updateCup(){
+  const lock=s.capture,c=colliders.find(o=>o.id===lock.id);
+  const elapsed=(s.t-lock.start)/rate,u=clamp(elapsed/.26),ease=1-(1-u)**3;
+  s.x=lock.fromX+(c.x-lock.fromX)*ease;s.y=lock.fromY+(c.y-lock.fromY)*ease;
+  s.travelYaw=advanceHeading(s.travelYaw,lock.kickX,lock.kickY);
+  // Ten lamp pulses over two seconds, then a short beat before firing.
+  const ticks=Math.min(10,Math.floor((elapsed-.06)/.2));
+  if(ticks>lock.ticks){
+   const points=c.jackpot/10;
+   lock.ticks++;lock.points+=points;s.score+=points;
+   s.lastAward={t:s.t,points:lock.points,label:c.label,tone:c.tone};
+   events.push({t:s.t,kind:'score',id:c.id,points,bonus:0,total:s.score,label:c.label});
+  }
+  if(elapsed>=2.35){
+   s.capture=null;s.phase='table';s.vx=lock.kickX;s.vy=lock.kickY;
+   const speed=Math.hypot(s.vx,s.vy);
+   eventHit(c,s.vx/speed,s.vy/speed,0,speed,{kick:true});
+   events.push({t:s.t,kind:'eject',id:c.id});
+  }
+ }
+ // The supported ball touches both the raised face and the return guide.
+ // Solve their two offset lines once in coordinates pointing inward and up.
+ function cradlePoint(c){
+  const a=TABLE.raised,r=TABLE.radius,taper=(.24-.16)/TABLE.length;
+  const nx=-Math.sin(a)+taper*Math.cos(a),ny=Math.cos(a)+taper*Math.sin(a);
+  const d=.24+r*Math.hypot(nx,ny);
+  const dx=c.heel*(c.a[0]-c.b[0]),dy=c.b[1]-c.a[1],len=Math.hypot(dx,dy);
+  const x=TABLE.pivotX-c.heel*c.a[0]-r*dy/len,y=c.a[1]-TABLE.pivotY+r*dx/len;
+  const u=(d-nx*x-ny*y)/(nx*dx+ny*dy);
+  if(!(u>=0&&u<=1))return null;
+  return {x:c.heel*(TABLE.pivotX-x-u*dx),y:TABLE.pivotY+y+u*dy};
+ }
+ const seats=new Map(colliders.filter(c=>c.heel).map(c=>[c.heel,cradlePoint(c)]));
+ function step(){
+  if(s.drained)return;const dt=TABLE.step,previous={x:s.x,y:s.y};s.t+=dt;
+  // Controls sampled at a tick boundary first affect the next step, including on replay.
+  while(cursor<inputs.length&&inputs[cursor].t<s.t-1e-10){
+   const e=inputs[cursor++];
+   if(e.momentum)aim(e);
+   else for(const p of s.paddles)if(p.side===e.side)p.held=e.down;
+  }
+  advanceMomentum(dt);
+  // Scale stroke duration to keep coil speed in table units unchanged.
+  for(const p of s.paddles){const rest=p.rest??TABLE.rest,up=p.side<0?TABLE.raised:Math.PI-TABLE.raised,down=p.side<0?rest:Math.PI-rest,target=p.held?up:down,strokeTime=(p.held&&p.pivotY==null?.325:.35)*(.88/TABLE.worldSpeed),change=clamp(target-p.angle,-(TABLE.raised-rest)/(strokeTime*rate)*dt,(TABLE.raised-rest)/(strokeTime*rate)*dt);p.angle+=change;p.omega=change/dt;}
+  if(s.cradle){
+   const p=s.paddles.find(p=>p.pivotY==null&&p.side===s.cradle);
+   if(p.held){finishStep(dt,previous);return;}
+   // Grip from the returning heel starts the roll. The solid sphere's
+   // ideal tangential response is 2/7 of surface speed. Allow for slip
+   // as the bat drops away, preserving the release-to-shot window.
+   const releaseGrip=.5;
+   s.vx=-p.side*Math.abs(p.omega)*.24*2/7*releaseGrip;s.vy=0;
+   s.rollSide=s.cradle;s.cradle=0;
+  }
+  if(s.rollSide&&(s.rollSide*s.x<.14||s.y>3.4||s.paddles.some(p=>p.held&&p.side===s.rollSide)))s.rollSide=0;
+  if(s.capture)updateCup();
+  else moveBall(dt);
+  finishStep(dt,previous);
+ }
+ function moveBall(dt){
+  let dx,dy;
+  if(s.guided&&(s.launchPower===0||s.returned))return;
+  // Preserve the original plunger impulse at 85%. Once the spring loses
+  // contact the incline, drag and swept collisions govern the entire shot.
+  const stroke=.08;
+  const contact=s.guided?clamp(stroke-(s.t-dt),0,dt):0;
+  if(contact>0){
+   const strength=(s.launchPower??.85)/.85;
+   const peak=37.936195652173915*(s.launchScale??1)*strength;
+   if(s.t===dt)eventHit({kind:'plunger',id:'plunger',tone:'gold'},0,1,-10*strength,0);
+   const before=s.vy;
+   s.vy+=peak*contact/stroke;
+   dy=(before+s.vy)*contact/2;
+  }else dy=0;
+  // The last stroke tick can include a fraction of free motion.
+  const freeTime=dt-contact;
+  s.vy-=gravity*freeTime;
+  dx=s.vx*dt;dy+=s.vy*freeTime;
+  if(!s.guided)s.phase='table';
+  if(s.guided&&s.vy<0&&s.y+dy<=1.6){
+   s.y=1.6;s.vx=s.vy=0;s.returned=true;return;
+  }
+  s.travelYaw=advanceHeading(s.travelYaw,s.vx,s.vy);
+  let remaining=dt;
+  for(let pass=0;pass<8;pass++){
+   const hit=sweepBall(s.x,s.y,dx,dy,colliders,TABLE.radius,s.gateClosed);
+   if(!hit){s.x+=dx;s.y+=dy;break;}
+   const {u,nx,ny,collider:c}=hit;
+   s.x+=dx*u+nx*.00002;s.y+=dy*u+ny*.00002;
+   const before=s.vx*nx+s.vy*ny;
+   if(c.kind==='saucer'){catchBall(c,nx,ny,before);return;}
+   const returning=c.heel&&s.paddles.some(p=>p.side===c.heel&&p.pivotY==null&&p.held&&p.omega===0);
+   const restitution=c.heel ? .18 : c.kind==='wall'?.82:c.kind==='slingshot'?.88:.92;
+   s.vx-=(1+restitution)*before*nx;s.vy-=(1+restitution)*before*ny;
+   if(c.kind==='bumper'){
+    const kick=popKick(s,c,nx,ny,before);
+    s.vx+=nx*kick;s.vy+=ny*kick;s.bumperHits++;
+   }
+   // A slow ball on the flat back of the stand-up needs a lateral release.
+   if(c.kind==='clown'&&ny>.9&&Math.hypot(s.vx,s.vy)<3){
+    s.vx=(Math.sign(s.vx)||Math.sign(s.x)||1)*4;
+   }
+   if(!returning||before< -1.2)eventHit(c,nx,ny,before,s.vx*nx+s.vy*ny);
+   s.guided=false;s.phase='table';s.travelYaw=advanceHeading(s.travelYaw,s.vx,s.vy);
+   remaining*=1-u;dx=s.vx*remaining;dy=s.vy*remaining;if(remaining<1e-10)break;
+  }
+  if(s.y>TABLE.straightEnd+1.1){
+   s.gateClosed=true;
+   if(s.guided){s.guided=false;s.phase='table';}
+  }
+  if(!s.guided)for(const p of s.paddles){
+   if(Math.abs(s.y-(p.pivotY??TABLE.pivotY))>(p.length??TABLE.length)+.35)continue;
+   const q=nearestPaddle(s,p);
+   if(q.distance>=TABLE.radius&&!q.inside)continue;
+   const nx=q.inside?q.outX:(s.x-q.x)/(q.distance||1);
+   const ny=q.inside?q.outY:(s.y-q.y)/(q.distance||1);
+   const penetration=q.inside?TABLE.radius+q.distance:TABLE.radius-q.distance;
+   s.x+=nx*(penetration+.00001);s.y+=ny*(penetration+.00001);
+   const surface={vx:-p.omega*(q.y-q.pivot[1]),vy:p.omega*(q.x-q.pivot[0])};
+   const into=(s.vx-surface.vx)*nx+(s.vy-surface.vy)*ny;
+   if(into>=0)continue;
+   const before=s.vx*nx+s.vy*ny;
+   const main=p.pivotY==null;
+   const powered=p.omega*p.side<-.01;
+   const up=main&&p.held&&p.omega===0;
+   const heel=up&&ny>0&&Math.abs(s.x)>1.85;
+   const lever=(q.x-q.pivot[0])*ny-(q.y-q.pivot[1])*nx;
+   // The moving bat transfers coil energy. Passive rubber only returns a
+   // fraction of the incoming normal speed, and a resting contact returns none.
+   const idle=main&&!p.held&&p.omega===0;
+   const bounce=heel ? .055 : into>-.14 ? 0 : idle ? 0.06 : .40;
+   const impulse=-(powered?1.68:1+bounce)*into/(1+(powered?lever*lever/9.5:0));
+   s.vx+=impulse*nx;s.vy+=impulse*ny;
+   if(heel||(idle&&s.vx*p.side>0)){
+    // Grip against a raised heel or a rebound back up the return lane.
+    // A clean downhill roll keeps its tangential speed.
+    const grip=impulse*(heel?.32:.24);
+    const slip=s.vx*ny-s.vy*nx,friction=clamp(slip,-grip,grip);
+    s.vx-=friction*ny;s.vy+=friction*nx;
+   }
+   if(!powered&&into>-.15)continue;
+   s.paddleHits++;if(powered)s.poweredHits++;
+   const c={kind:'flipper',id:p.id,tone:p.side<0?'leftFlipper':'rightFlipper'};
+   eventHit(c,nx,ny,before,s.vx*nx+s.vy*ny,{side:p.side,powered,angle:p.angle,omega:p.omega,contactX:q.x,contactY:q.y});
+   events.push({t:s.t,kind:'flipper',id:p.id,side:p.side,x:s.x,y:s.y,powered});
+   s.travelYaw=advanceHeading(s.travelYaw,s.vx,s.vy);
+  }
+  // A stationary raised bat and the rounded end of the inlane form a
+  // two-contact support. Settle only within contact tolerance at low speed.
+  if(!s.guided&&s.y>3&&s.y<3.23&&Math.abs(s.x)>2.2&&Math.hypot(s.vx,s.vy)<.48){
+   const p=s.paddles.find(b=>b.pivotY==null&&b.side*s.x>0);
+   if(p.held&&p.omega===0){
+    const seat=seats.get(p.side);
+    if(seat&&Math.hypot(s.x-seat.x,s.y-seat.y)<.018){
+     s.x=seat.x;s.y=seat.y;s.vx=s.vy=0;s.cradle=p.side;s.rollSide=0;
+    }
+   }
+  }
+
+  // Let a strike carry the ball clear of the moving rubber. An instant speed
+  // clamp would leave it slower than the paddle and push it repeatedly instead
+  // of releasing a clean shot. Apply drag over distance after release.
+  const speed=Math.hypot(s.vx,s.vy);
+  if(freeTime>0&&speed>TABLE.maxSpeed){
+   const settled=TABLE.maxSpeed+(speed-TABLE.maxSpeed)*Math.exp(-.118*speed*freeTime);
+   s.vx*=settled/speed;s.vy*=settled/speed;
+  }
+ }
+ function finishStep(dt,previous){
+  // Ease up for a sightline over the rubber. Never move the physical ball.
+  // Below the sling, a slow ball against a raised bat may roll back and
+  // forth before reaching the heel. Let the pilot look up the table while
+  // that happens. Only the two-contact support above stops the ball.
+  let look=s.cradle;
+  if(!look && s.y>3 && s.y<3.57 && Math.abs(s.x)>1.90 && Math.abs(s.x)<3.12 && Math.hypot(s.vx,s.vy)<4){
+   const p=s.paddles.find(b=>b.pivotY==null&&b.side*s.x>0);
+   if(p.held&&p.omega===0)look=p.side;
+  }
+  if(look)s.travelYaw=advanceHeading(s.yaw,-look*.48,1);
+  else if(s.lookingUp)s.travelYaw=advanceHeading(s.yaw,s.vx,s.vy);
+  s.lookingUp=look;
+  s.cradleLift=clamp(s.cradleLift+(look?1:-1)*dt/(rate*.6),0,1);
+  s.yaw+=clamp((s.travelYaw-s.yaw)*(1-Math.exp(-dt/(.22*rate))),-Math.PI/2/rate*dt,Math.PI/2/rate*dt);
+  const distance=Math.hypot(s.x-previous.x,s.y-previous.y)*TABLE.scale;if(distance>0){const ax=-(s.y-previous.y),ay=s.x-previous.x,length=Math.hypot(ax,ay),half=distance/.23*.045/2,q=[ax/length*Math.sin(half),ay/length*Math.sin(half),0,Math.cos(half)],next=qmul(q,s.orientation),norm=Math.hypot(...next);s.orientation=next.map(v=>v/norm);s.distanceTravelled+=distance;}
+  // Below the flippers is a lost ball, not a second walled playfield in which
+  // the player has no controls. End before the decorative bottom rail rebounds it.
+  if(!s.guided&&s.y<1.65){s.drained=true;s.phase='drained';events.push({t:s.t,kind:'drain'});}
+  if(recordTrace)trace.push(structuredClone(s));
+  // Seeking rebuilds from input transitions. Keep a small event window for rendering.
+  else if(events.length>1024)events.splice(0,512);
+ }
+ function seek(t){if(t<s.t-TABLE.step){reset(false);}while(s.t+TABLE.step<=t+1e-9&&!s.drained)step();return s;}
+ reset();
+ return {get state(){return s;},inputs,events,trace,control,momentum,charge,freeBall,seek,reset(){fixture=null;return reset();},fixture(value){fixture=structuredClone(value);reset();return s;},geometry:paddleGeometry,rate,step};
+}
+
+const colliders=[],segment=(a,b,kind='wall',tone='rail',points=10,extra={})=>colliders.push({id:colliders.length,type:'segment',a,b,kind,tone,points,r:0,...extra});
+const circle=(x,y,r,kind='post',tone='post',points=30,extra={})=>colliders.push({id:colliders.length,type:'circle',x,y,r,kind,tone,points,...extra});
+
+function slingCorners(side){return [[side*2.93,3.92],[side*2.93,6.4],[side*2.14,3.62]];}
+for(const side of [-1,1]){
+  // An open inlane between the sling and the outlane divider feeds each heel.
+  if(side<0){segment([-4.7,8.9],[-4.1,6.35]);segment([-4.1,6.35],[-4.1,1]);}
+  // Extend the last rail onto the heel so a resting bat leaves no pocket.
+  const guide=[[3.65,6.2],[3.65,4.04],[3.59,3.82],[3.43,3.60],[3.13,3.39],[2.235,2.96575]];
+  for(let i=1;i<guide.length;i++)segment([side*guide[i-1][0],guide[i-1][1]],[side*guide[i][0],guide[i][1]],'wall','rail',10,{heel:i===guide.length-1?side:0});
+  const tri=slingCorners(side);
+  tri.forEach((p,i)=>segment(p,tri[(i+1)%3],'slingshot','green',50));
+  [10.2,11.35,12.5].forEach((y,i)=>segment([side*3.63,y-.34],[side*3.63,y+.34],'target',side<0?'gold':'cyan',250,{label:'Side target',targetIndex:i+(side<0?0:3)}));
+  circle(side*3.65,6.2,.105);circle(side*2.93,6.4,.105);
+}
+
+const popFloor=7, chaseRadius=.178;
+function popKick(s,c,nx,ny,before){
+ const across=s.vx*ny-s.vy*nx;
+ const incoming=Math.hypot(before,across);
+ const target=clamp(incoming*1.10,popFloor,16);
+ const outward=Math.sqrt(Math.max(0,target*target-across*across));
+ const passive=-.92*before;
+ const powered=Math.max(outward-passive,1)*(s.bumperPower?.[c.tone]??1);
+ return Math.max(powered,Math.sqrt(Math.max(0,popFloor*popFloor-across*across))-passive);
+}
+
+function launchSettings(random=Math.random){
+ const launchScale=1+.07*random();
+ const power=()=>.98+.04*random();
+ // The spring tip spans ±.097. Seat the ball once per ball, inside that
+ // face, so retry and replay keep the same position. The push stays vertical.
+ return {launchScale,bumperPower:{gold:power(),cyan:power(),purple:power(),rail:power()},tollRoll:random(),ufoRoll:random(),jokeRoll:random(),x:4.35+(random()-.5)*.16};
+}
+
+
+
+const lower=colliders.filter(c=>c.kind!=='target'&&(c.type==='circle'||Math.abs(c.a[0])<4))
+return {TABLE,createTableGame,paddleGeometry,launchSettings,slingCorners,lower}
+})();
 // Original modal synthesis for strikes. Rolling uses an edited CC0 recording:
  // "Ball Rolling.wav" by slamsal, https://freesound.org/people/slamsal/sounds/697979/
  // https://creativecommons.org/publicdomain/zero/1.0/
@@ -621,6 +972,17 @@ function createCabinet(classify,buttons) {
     const b=ctx.createBuffer(1,pcm.length,12000),x=b.getChannelData(0);
     for(let i=0;i<x.length;i++)x[i]=(pcm.charCodeAt(i)<<24>>24)/128;
     buffers.roll=b;
+// Two short, dry contacts in one buffer. The hinge releases just before
+// the card crosses centre, then the heavier flap lands on its stop.
+make('clack',.108,[
+ [9,4,0,0,0,0,0,0,0,15,6,1,0],
+ [20,7,1,0,0,0,0,0,0,23,7,1,0],
+ [14,4,0,0,0,0,0,0,0,11,3,0,0]
+],[
+ [885,.38,.0045],[1710,.22,.0028],[436,.22,.006],
+ [524,.61,.0065,.081],[1241,.31,.004,.081],[290,.37,.007,.082]
+]);
+
     // A short ratchet tooth, then the replay plunger striking its plate.
     // Generate these after the existing voices to keep their noise seed intact.
     make('ratchet',.054,[
@@ -864,18 +1226,14 @@ function drawImpactCue(ctx,{width,height,direction,colour,age,strength=1,bounds,
 }
 ; return {classifyImpact,drawImpactCue,IMPACT_SECONDS}})();
 const pace=TABLE.worldSpeed/TABLE.scale
-// Seconds of real time per tick. The automatic lift and transitions have their own timers.
+const stepTime=TABLE.step,hz=1/stepTime,ballR=TABLE.radius,center=-.4,PZ=8.07,span=TABLE.pivotX,L=TABLE.length,rest=TABLE.rest,raised=TABLE.raised
+const baseY=PZ+TABLE.pivotY
 function tickSeconds(b){
- if(!['play','shooter','bend','ready'].includes(b.mode))return stepTime
- // A close rebound can reverse the ball before the pilot can see the flippers.
- // Stretch real time during the turn, keeping the path and collision solver unchanged.
- const turn=Math.abs(b.heading-b.yaw)
- const extra=b.mode==='play'&&b.seat<0?Math.max(0,Math.min(1,(turn-.48)/1.07)):0
- return stepTime/pace*(1+extra*1.65)
+ return ['play','shooter','ready'].includes(b.mode)?stepTime/pace:stepTime
 }
 const flowers=[[-2.92,-4.72],[2.28,-4.72],[-1.54,1.49],[.74,1.49]]
-const targets=[-4.62,3.73].flatMap(x=>[-3.46,-2.67,-1.88].map(z=>[x,z]))
-const returns=[[-4.31,3.6],[3.5,3.6]]
+const targets=[-4.62,3.73].flatMap(x=>[-3.99,-3.2,-2.41].map(z=>[x,z]))
+const returns=[[center-3.29,5.65],[center+3.29,5.65]]
 function collect(b,key,index,count,points,bonus,label){
  const full=(1<<count)-1
  b[key]|=1<<index
@@ -884,219 +1242,238 @@ function collect(b,key,index,count,points,bonus,label){
  if(complete)b[key]=0
  note(b,label+(complete?' set  +'+(points+bonus):'  +'+points),complete?1.4:.75)
 }
-const hz=240,stepTime=1/hz,ballR=.205,center=-.4,PZ=8.07,span=2.18,L=1.91,rest=-.398,raised=.82
 const X=2.62,Z=-4.74,cx=-2.56,cz=-4.63,H=7.5,S=.68,R=2.25
 const padZ=Z+1.69,theta0=.44,turn=2*Math.PI-.27-theta0
 const lamps=[[-3.06,.83],[center,-.18],[2.22,.83]]
 const hoops=[[-2.33,-2.88],[1.58,-2.88],[-2.21,3],[1.41,3]]
 const urns=[[-2.51,.44],[.28,-1.8],[1.46,2.31]]
 const doorX=.088
-const hallStops=[[-4.88,cz,cx,cz],[cx,cz,cx,-7.42],[1.98,Z,1.98,-7.42],[3.26,Z,3.26,-7.42],[3.26,Z,4,Z],[-4.88,10,-4.88,-6.67],[-4.88,-6.67,-3.98,-7.42],[-3.98,-7.42,3.22,-7.42],[3.22,-7.42,3.99,-6.44],[3.99,-6.44,3.99,-1.95],[3.99,-.21,3.99,10],
+const hallStops=[[-4.88,cz,cx,cz],[cx,cz,cx,-7.42],[1.98,Z,1.98,-7.42],[3.26,Z,3.26,-7.42],[3.26,Z,4,Z],[-4.88,10,-4.88,-6.67],[-4.88,-6.67,-3.98,-7.42],[-3.98,-7.42,3.22,-7.42],[3.22,-7.42,3.99,-6.44],[3.99,-6.44,3.99,-1.727],[3.99,-.21,3.99,10],
  [1.98,Z-.61,3.26,Z-.61],[1.98,Z-.61,1.98,Z+.67],[3.26,Z-.61,3.26,Z+.67],[1.98,Z+.67,3.26,Z+.67]]
 const stops=[[-4.88,10,-4.88,-5.18],[-4.88,-5.18,-3.42,-6.84],[-3.42,-6.84,-.77,-7.17],
- [.94,-7.17,2.9,-6.81],[2.9,-6.81,3.99,-5.36],[3.99,-5.36,3.99,-1.95],[3.99,-.21,3.99,10]]
-hallStops.push([3.99,-1.95,3.99,-.21])
-for(const k of [-1,1]){
- const x=t=>center+k*t
- hallStops.push([x(4.44),6.4,x(span),PZ])
- stops.push([x(4.44),6.4,x(span),PZ])
+ [.94,-7.17,2.9,-6.81],[2.9,-6.81,3.99,-5.36],[3.99,-5.36,3.99,-1.727],[3.99,-.21,3.99,10]]
+hallStops.push([3.99,-1.727,3.99,-.21])
+// One coordinate change for all of the lawn and entrance hall. Up-table
+// is positive Y in Skyway and negative Z in the Mansion scene.
+const toScene=([x,y])=>[center+x,baseY-y]
+const local=(x,z)=>[x-center,baseY-z]
+const slings=[-1,1].map(side=>slingCorners(side).map(toScene))
+const guides=lower.filter(c=>c.kind==='wall').map(c=>[...toScene(c.a),...toScene(c.b)])
+const posts=lower.filter(c=>c.type==='circle').map(c=>[...toScene([c.x,c.y]),c.r])
+const bends=[.68,1.64].map(r=>Array.from({length:37},(_,i)=>[3.37+r*Math.cos(i*Math.PI/72),-.21-r*Math.sin(i*Math.PI/72)]))
+
+function layout(hall){
+ const list=lower.map(c=>({...c,points:c.kind==='slingshot'?25:0}))
+ function line([x,z,u,w],r=.065,kind='wall',points=0,extra={}){
+  list.push({type:'segment',a:local(x,z),b:local(u,w),r,kind,points,tone:'rail',...extra})
+ }
+ function circle(x,z,r,kind='post',points=0,extra={}){
+  const [a,b]=local(x,z)
+  list.push({type:'circle',x:a,y:b,r,kind,points,tone:'post',...extra})
+ }
+ for(const s of hall?hallStops:stops)line(s)
+ const colors=['purple','gold','cyan','rail']
+ for(const [i,[x,z]] of (hall?urns:lamps).entries())
+  circle(x,z,.5,'bumper',hall?200:100,{lamp:i,tone:colors[i]})
+ if(hall)circle(cx,cz,2.04,'wall')
+ else{
+  line([5.01,-.21,5.01,10])
+  for(const arc of bends)for(let i=1;i<arc.length;i++)line([...arc[i-1],...arc[i]])
+  line([3.37,-.89,3.37,-1.85],0,'launch-gate')
+  line([-.77,-7.19,.94,-7.19],.065,'wall',0,{door:true})
+  for(const [i,[x,z]] of flowers.entries())circle(x,z,.364,'bumper',175,{flower:i,tone:colors[i]})
+  for(const [i,[x,z]] of targets.entries())line([x,z-.26,x,z+.26],.077,'target',300,{drop:i,tone:x<center?'gold':'cyan'})
+  for(const side of [-1,1]){
+   for(const [x,z] of hoops)circle(x+side*.686,z,.05)
+   circle(center+.89*side,3.52,.086)
+  }
+ }
+ return list.map((c,id)=>({...c,id}))
 }
-for(const [i,[x,z]] of returns.entries()){
- const k=i?1:-1
- stops.push([x-k*.506,z-1.09,x-k*.506,z+.3],[x-k*.506,z+.3,x-k*.44,z+.7])
+const fields=[layout(false),layout(true)]
+const games=new WeakMap()
+function refresh(b,run){
+ const field=fields[+b.hall]
+ run.active.length=0
+ for(const c of field){
+  if(c.door&&b.mask===7&&!b.used)continue
+  if(c.drop!==undefined&&(b.garden&(1<<c.drop)))continue
+  run.active.push(c)
+ }
 }
-const slings=[]
-for(const k of [-1,1]){
- const x=t=>center+k*t
- slings.push([[x(3.49),4.52],[x(2.35),6.75],[x(3.53),6.06]])
+function install(b,setup){
+ const run={active:[]}
+ refresh(b,run)
+ const g=run.g=createTableGame(run.active,{recordTrace:false})
+ const s=g.fixture({...b.setup,...setup})
+ s.paddles.length=2 // No upper Skyway lane on either Mansion field.
+ g.events.length=0
+ games.set(b,run)
+ sync(b,g)
+ return run
+}
+function sync(b,g){
+ const s=g.state
+ b.x=center+s.x;b.z=baseY-s.y;b.vx=s.vx;b.vz=-s.vy
+ b.yaw=s.yaw;b.heading=s.travelYaw;b.lift=s.cradleLift
+ b.flips[0]=s.paddles[0].angle;b.flips[1]=Math.PI-s.paddles[1].angle
+ b.seat=s.cradle===0?-1:s.cradle>0?0:1
+ b.rollSide=s.rollSide;b.energy=g.charge();b.free=g.freeBall()
+ if(s.pulsedAt===s.t){b.pulseAt=b.elapsed;b.pulseX=s.pulseX;b.pulseY=s.pulseY}
+}
+function prepare(b){
+ mode(b,'ready')
+ install(b,{launchPower:0})
+}
+function nextBall(b){
+ const setup=launchSettings(()=>{b.seed=(Math.imul(b.seed,1664525)+1013904223)>>>0;return b.seed/4294967296})
+ setup.x+=4.54-center-4.35
+ b.setup={...setup,yaw:0,travelYaw:0}
+ b.activePad=true;b.impact=null
+ prepare(b)
+}
+function place(b,values){
+ Object.assign(b,{mode:'play',age:0},values)
+ const [x,y]=local(b.x,b.z)
+ install(b,{guided:false,gateClosed:true,phase:'table',x,y,vx:b.vx,vy:-b.vz,yaw:b.yaw,travelYaw:b.yaw})
+ return b
 }
 const bound=(x,l,h)=>Math.max(l,Math.min(x,h))
-function game(){
- return {time:0,elapsed:0,garden:0,wickets:0,lanes:0,flower:-1,bloom:-1,impact:null,num:1,score:0,hall:false,entries:0,unlock:-1,hoopCount:0,lastHoop:-1,hoopAt:-1,mask:0,used:false,mode:'ready',x:4.54,z:9.1,vx:0,vz:0,yaw:0,heading:0,ride:0,age:0,
-  flips:[rest,rest],buttons:[false,false],seat:-1,energy:1,nudge:null,last:-1,flash:-2,notice:'',until:0,activePad:true,spinner:0,spin:0,hits:0}
+function game(seed=Math.floor(Math.random()*4294967296)){
+ const b={seed,time:0,elapsed:0,garden:0,wickets:0,lanes:0,flower:-1,bloom:-1,impact:null,num:1,score:0,hall:false,entries:0,unlock:-1,hoopCount:0,lastHoop:-1,hoopAt:-1,mask:0,used:false,mode:'ready',x:4.54,z:9.1,vx:0,vz:0,yaw:0,heading:0,ride:0,age:0,
+  flips:[rest,rest],buttons:[false,false],seat:-1,energy:1,last:-1,flash:-2,notice:'',until:0,activePad:true,spinner:0,spin:0,hits:0}
+ nextBall(b)
+ return b
 }
 function mode(b,m){b.mode=m;b.age=0}
 function note(b,t,d=1.2){b.notice=t;b.until=b.elapsed+d}
-function fire(b,power=1,variation=Math.random()){
- if(b.mode!=='ready'||power<.02)return
+function fire(b,power=1){
+ if(b.mode!=='ready'||power<=0)return
  mode(b,'shooter')
- b.vz=-power*(18.7+variation*2.2);b.vx=0;b.yaw=b.heading=0
+ install(b,{launchPower:bound(power,0,1)})
 }
-function push(b,x,z){
- if(!x&&!z){b.nudge=null;return}
- if(b.mode!=='play'||b.seat>=0||(!b.nudge&&b.energy<.25))return
- const l=Math.hypot(x,z)
- b.nudge={x:x/l,z:z/l,start:b.time,first:b.nudge?.first??true}
+function push(b,x,z,table=false){
+ return b.mode==='play'&&games.get(b).g.momentum(x,-z,table)
 }
-function collide(b,x,z,r,e,kick=0,ux=0,uz=0){
- const dx=b.x-x,dz=b.z-z,d=Math.hypot(dx,dz)
- if(d>r+ballR)return 0
- const a=d?dx/d:0,c=d?dz/d:-1
- b.x=x+a*(r+ballR+.00001);b.z=z+c*(r+ballR+.00001)
- const closing=-(b.vx-ux)*a-(b.vz-uz)*c
- if(closing<=0)return 0
- if(closing>.65)b.impact={time:b.elapsed,nx:a,nz:c,yaw:b.yaw,speed:closing,kind:kick>=4?'bumper':kick?'target':r<.1?'rail':'post'}
- const j=(1+e)*closing+(closing>.24?kick:0)
- b.vx+=a*j;b.vz+=c*j
- return closing
+// As on Skyway, the left (purple) control is on the pilot's left
+// when travelling downhill, looking at the flippers.
+function bat(b,i,down,emit){
+ if(!['play','shooter','ready'].includes(b.mode))return
+ const side=i===0?1:-1
+ b.buttons[i]=down
+ if(games.get(b).g.control(side,down))emit?.({kind:'coil',side,down})
 }
-function line(b,x,z,X,Z,r=.065,e=.58,kick=0){
- const t=bound(((b.x-x)*(X-x)+(b.z-z)*(Z-z))/((X-x)**2+(Z-z)**2),0,1)
- return collide(b,x+t*(X-x),z+t*(Z-z),r,e,kick)
-}
-function bats(b){
- for(let i=0;i<2;i++){
-  const k=i?1:-1,a=b.flips[i],want=b.buttons[i]?raised:rest
-  const w=bound((want-a)*hz,-9.2,11.65)
-  b.flips[i]=a+w*stepTime
-  if(b.seat===i){
-   if(b.buttons[i])continue
-   b.seat=-1;b.vx=-k*1.18;b.vz=0
-  }
-  if(b.mode!=='play'||b.seat>=0)continue
-  const ca=Math.cos(b.flips[i]),sa=Math.sin(b.flips[i]),x=center+k*span
-  const arm=bound(-(b.x-x)*k*ca-(b.z-PZ)*sa,0,L)
-  const hit=collide(b,x-k*arm*ca,PZ-arm*sa,.212-.078*arm/L,w>0?.49:w<0?.16:.33,0,k*arm*sa*w,-arm*ca*w)
-  if(hit&&w>0)b.hits++
-  if(b.buttons[i]&&w===0&&Math.abs(b.x-x)<.47&&b.z<PZ-.25&&b.z>PZ-1.13&&Math.hypot(b.vx,b.vz)<5.7){
-   b.seat=i;b.vx=b.vz=0;b.x=x-k*.065;b.z=PZ-.665;b.nudge=null
+function hit(b,run,e){
+ const speed=Math.max(-e.beforeNormalSpeed,e.powered?e.afterNormalSpeed:0)
+ if(e.obstacle!=='plunger')b.impact={time:b.elapsed,nx:e.nx,nz:-e.ny,yaw:e.viewYaw,speed,kind:e.obstacle,tone:e.tone}
+ if(e.powered)b.hits++
+ if(!e.points)return
+ const c=fields[+b.hall][e.id]
+ if(c.drop!==undefined){
+  collect(b,'garden',c.drop,6,e.points,3000,'Garden')
+  if(!b.garden)e.bonus=3000
+  refresh(b,run)
+  return
+ }
+ b.score+=e.points
+ if(c.flower!==undefined){b.flower=c.flower;b.bloom=b.elapsed}
+ if(c.lamp!==undefined){
+  const i=c.lamp
+  b.flash=b.time;b.last=i
+  if(!b.hall&&!(b.mask&(1<<i))){
+   b.score+=400;b.mask|=1<<i
+   if(b.mask===7){b.unlock=b.time;refresh(b,run)}
   }
  }
 }
-function floor(b){
- if(b.seat>=0)return
- if(b.nudge&&b.energy>0){
-  const n=Math.min(b.energy,b.nudge.first?.25:1.6*tickSeconds(b))
-  const f=Math.min(2*n,Math.max(4,Math.hypot(b.vx,b.vz))*Math.sin(.0873*n))
-  b.nudge.first=false;b.energy-=n;b.vx+=f*b.nudge.x;b.vz+=f*b.nudge.z
- }else if(!b.nudge)b.energy=Math.min(1,b.energy+tickSeconds(b)/3)
- const drag=Math.exp(-.125*stepTime)
- b.vx*=drag;b.vz=(b.vz+6.4*stepTime)*drag
- const speed=Math.hypot(b.vx,b.vz)
- if(speed>23){b.vx*=23/speed;b.vz*=23/speed}
- const oldZ=b.z
- b.x+=b.vx*stepTime;b.z+=b.vz*stepTime
- if(b.z>10.08){
-  if(b.hall){transition(b,'leave');return}
-  mode(b,b.num===3?'over':'lost');b.nudge=null;b.buttons.fill(false);b.until=0;return
+function features(b,run,oldZ,emit){
+ if(b.hall){
+  const d=Math.hypot(b.x-X,b.z-padZ)
+  if(d>.84)b.activePad=true
+  if(!b.used&&b.mask===7&&d<.57&&b.activePad){
+   if(Math.hypot(b.vx,b.vz)<=4.65){
+    transition(b,'ride');b.score+=3000
+   }else{b.activePad=false;note(b,'Too fast for the magnet')}
+  }
+  return
  }
- if(!b.hall){
-  if(b.mask===7&&!b.used&&b.z<=-7.05&&Math.abs(b.x-doorX)<.824){
-   b.entries++;b.score+=1000;transition(b,'entry');return
-  }
-  if(b.mask!==7||b.used)line(b,-.77,-7.19,.94,-7.19)
-  for(const [i,[x,z]] of flowers.entries()){
-   if(collide(b,x,z,.364,.81,4.3)>.28){
-    b.score+=175;b.flower=i;b.bloom=b.elapsed
-   }
-  }
-  for(const [i,[x,z]] of targets.entries()){
-   if(!(b.garden&(1<<i))&&line(b,x,z-.26,x,z+.26,.077,.85,2.7)>.32)
-    collect(b,'garden',i,6,300,3000,'Garden')
-  }
-  for(const [i,[x,z]] of returns.entries()){
-   if((oldZ<z)!==(b.z<z)&&Math.abs(b.x-x)<.42&&!(b.lanes&(1<<i)))
-    collect(b,'lanes',i,2,125,500,'Return')
-  }
-  for(const [i,[x,z]] of hoops.entries()){
-   for(const k of [-1,1])collide(b,x+k*.686,z,.05,.8)
-   if((oldZ<z)!==(b.z<z)&&Math.abs(b.x-x)<.46&&b.time-b.hoopAt>.32){
-    b.hoopCount++;b.hoopAt=b.time;b.lastHoop=i
-    collect(b,'wickets',i,4,250,1500,'Wicket')
-   }
-  }
-  for(const s of stops)line(b,...s)
- }else{
- const distance=Math.hypot(b.x-X,b.z-padZ)
- if(distance>.84)b.activePad=true
- if(!b.used&&b.mask===7&&distance<.57&&b.activePad){
-  if(speed<=4.65){
-   b.from=[b.x,b.z];b.vx=b.vz=0;b.nudge=null;b.buttons.fill(false)
-   mode(b,'ride');b.until=0;b.score+=3000;return
-  }
-  b.activePad=false;note(b,'Too fast for the magnet')
+ if(b.mask===7&&!b.used&&b.z<=-7.05&&Math.abs(b.x-doorX)<.824){
+  b.entries++;b.score+=1000;transition(b,'entry');return
  }
- for(const s of hallStops)line(b,...s)
- if(b.exiting&&Math.hypot(b.x-cx,b.z-cz)>2.28)b.exiting=false
- if(!b.exiting)collide(b,cx,cz,2.04,.67)
+ const before=b.score
+ for(const [i,[x,z]] of returns.entries()){
+  if((oldZ<z)!==(b.z<z)&&Math.abs(b.x-x)<.36&&!(b.lanes&(1<<i)))
+   collect(b,'lanes',i,2,125,500,'Return')
  }
- if(b.z<-.2&&b.x>3.72){b.x=3.72;b.vx=-Math.abs(b.vx)*.7}
- for(const [i,p] of slings.entries())for(let j=0;j<3;j++){
-  if(line(b,...p[j],...p[(j+1)%3],.1,.72,j===0?4.6:0)>.5)b.score+=25
- }
- for(const [i,[x,z]] of (b.hall?urns:lamps).entries()){
-  if(collide(b,x,z,.5,.84,5.6)>.24){
-   b.score+=b.hall?200:b.mask&(1<<i)?100:500
-   if(b.mask!==7&&(b.mask|1<<i)===7)b.unlock=b.time
-   b.mask|=1<<i;b.flash=b.time;b.last=i
+ for(const [i,[x,z]] of hoops.entries()){
+  if((oldZ<z)!==(b.z<z)&&Math.abs(b.x-x)<.56&&b.time-b.hoopAt>.32){
+   b.hoopCount++;b.hoopAt=b.time;b.lastHoop=i
+   collect(b,'wickets',i,4,250,1500,'Wicket')
   }
  }
- if(b.hall)return
- if((oldZ-3.52)*(b.z-3.52)<0&&Math.abs(b.x-center)<.72){
-  b.spin=Math.sign(b.vz)*Math.min(52,Math.abs(b.vz)*3.5);b.vz*=.95;b.score+=150
+ if((oldZ<3.52)!==(b.z<3.52)&&Math.abs(b.x-center)<.72){
+  b.spin=Math.sign(b.vz)*Math.min(52,Math.abs(b.vz)*3.5)
+  run.g.state.vy*=.95;b.vz=-run.g.state.vy;b.score+=150
  }
- for(const k of [-1,1])collide(b,center+.89*k,3.52,.086,.76)
+ if(before!==b.score)emit?.({kind:'rollover'})
+}
+function play(b,emit){
+ const run=games.get(b),g=run.g,s=g.state,oldZ=b.z
+ for(let i=0;i<2;i++)if(s.paddles[1-i].held!==b.buttons[i])bat(b,i,b.buttons[i],emit)
+ g.step()
+ sync(b,g)
+ for(const e of g.events){
+  if(e.kind==='collision')hit(b,run,e)
+  emit?.(e,s)
+ }
+ g.events.length=0
+ if(b.mode==='shooter'){
+  if(s.returned||s.drained){prepare(b);note(b,'Pull farther to launch')}
+  else if(b.x<3.37-ballR){
+   s.gateClosed=true;mode(b,'play');b.score+=50
+  }
+  return
+ }
+ if(s.drained){
+  if(b.hall)transition(b,'leave')
+  else{mode(b,b.num===3?'over':'lost');b.buttons.fill(false);b.until=0}
+ }else if(b.mode==='play')features(b,run,oldZ,emit)
 }
 function transition(b,next){
- b.from=[b.x,b.z];b.vx=b.vz=0;b.nudge=null;b.buttons.fill(false);b.until=0;b.seat=-1
+ b.from=[b.x,b.z];b.vx=b.vz=0;b.buttons.fill(false);b.until=0;b.seat=-1
  mode(b,next)
 }
 function release(b,hall){
- b.hall=hall;b.activePad=true;b.exiting=false;b.energy=1;b.last=-1
+ b.hall=hall;b.activePad=true;b.energy=1;b.last=-1
  b.x=hall?-.27:doorX;b.z=hall?6.9:-6.92
  b.vx=hall?2.25:1.61;b.vz=hall?-14.8:6.7
  b.yaw=b.heading=Math.atan2(b.vx,-b.vz)
- mode(b,'play');note(b,hall?'Entrance hall  ·  Find the lift':b.used?'Back on the lawn  +2,000':'Door open  ·  Try again',1.4)
+ place(b);note(b,hall?'Entrance hall  ·  Find the lift':b.used?'Back on the lawn  +2,000':'Door open  ·  Try again',1.4)
 }
-function step(b){
+function step(b,emit){
  const seconds=tickSeconds(b)
  b.elapsed+=seconds
  b.time+=stepTime;b.age+=stepTime
- b.spinner+=b.spin*stepTime;b.spin*=.991
+ b.spinner+=b.spin*stepTime;b.spin*=.991**(stepTime*240)
  if(b.mode==='entry'||b.mode==='leave'){
   if(b.age>1.64)release(b,b.mode==='entry')
   return
  }
- if(b.mode==='lost'&&b.age>.85){
-  Object.assign(b,{num:b.num+1,x:4.54,z:9.1,vx:0,vz:0,energy:1,activePad:true,seat:-1,heading:0,yaw:0})
-  mode(b,'ready')
- }
- if(b.mode==='shooter'){
-  b.vz+=6.4*stepTime;b.z+=b.vz*stepTime
-  if(b.z>=9.1&&b.vz>0){b.z=9.1;b.vz=0;mode(b,'ready');note(b,'Pull farther to launch')}
-  if(b.z<-.21){
-   b.exitSpeed=Math.max(-b.vz,2);mode(b,'bend')
-  }
- }
- if(b.mode==='bend'){
-  const speed=b.exitSpeed,angle=1.36+.034*(speed-12)
-  const a=Math.min(angle,b.age*speed/1.17)
-  b.x=3.37+1.17*Math.cos(a);b.z=-.21-1.17*Math.sin(a);b.heading=-a
-  if(a!==angle)b.yaw=Math.max(-a,b.yaw-Math.PI*.5*seconds)
-  if(a===angle){
-   b.vx=-speed*Math.sin(a);b.vz=-speed*Math.cos(a)
-   mode(b,'play');b.score+=50
-  }
+ if(b.mode==='lost'){
+  if(b.age>.85){b.num++;nextBall(b)}
+  return
  }
  if(b.mode==='ride'){
   b.ride=b.age
   if(b.ride>=12){
-   b.used=b.exiting=true;b.score+=2000
+   b.used=true;b.score+=2000
    b.x=cx+S*R*Math.cos(-.27);b.z=cz+S*R*Math.sin(-.27)
    b.vx=2.3;b.vz=8.4;b.yaw=b.heading=Math.atan2(2.3,-8.4);b.ride=0
    transition(b,'leave')
   }
   return
  }
- if(b.mode==='play')floor(b)
- bats(b)
- if(b.mode==='play'){
-  if(b.seat>=0)b.heading=advanceHeading(b.yaw,b.seat?-.4:.4,1)
-  else if(Math.hypot(b.vx,b.vz)>.25)b.heading=advanceHeading(b.heading,b.vx,-b.vz)
-  if(Math.abs(b.heading-b.yaw)>Math.PI)b.heading-=Math.sign(b.heading-b.yaw)*Math.PI*2
-  const maxTurn=Math.PI*.5*seconds
-  b.yaw+=bound((1-Math.exp(-seconds/.22))*(b.heading-b.yaw),-maxTurn,maxTurn)
- }
+ if(b.mode!=='over')play(b,emit)
 }
 
 // Pinball Pilot / The Mansion. Units relative to a 10-wide playfield. Y up.
@@ -1471,16 +1848,16 @@ point(steps,-1,5.7,2.1,0xffb054,4.9,5.1)
 
 
 function flipper(side){
- const purple=ink(0xbc5aff),orange=ink(0xff791a)
- const p=node(movable,center+side*span,.166,PZ)
- for(const [h,a,m] of [[-.055,.26,iron],[0,.24,side<0?purple:orange],[.064,.234,side<0?purple:orange],[.115,.22,bright],[.149,.18,cream]]){
-  const shape=new T.Shape()
-  shape.absarc(0,0,a,pi/2,1.5*pi);shape.absarc(L,0,a*.61,-pi/2,pi/2);shape.closePath()
-  const s=mesh(p,new T.ExtrudeGeometry(shape,{depth:.064,bevelSegments:2,bevelSize:.018,bevelThickness:.018}),m,0,h,0)
-  s.rotation.x=-pi/2
+ const color=ink(side>0?0xb876ff:0xff751f)
+ const p=node(movable,center+side*span,0,PZ)
+ const {profile,pivot}=paddleGeometry(-1,0)
+ const outline=new T.Shape(profile.map(([x,y])=>new T.Vector2(x-pivot[0],y-pivot[1])))
+ for(const [h,depth,scale,m] of [[.01,.34,1,color],[.077,.128,1.005,iron],[.208,.035,1.01,cream],[.35,.028,.947,cream]]){
+  const part=mesh(p,new T.ExtrudeGeometry(outline,{depth,bevelEnabled:false}),m,0,h,0)
+  part.scale.set(scale,scale,1);part.rotation.x=-pi/2
  }
- cyl(p,0,.231,0,.127,.045,bronze);cyl(p,0,.264,0,.067,.03,lit)
- box(p,.95,.23,0,1.25,.015,.055,side<0?purple:orange)
+ cyl(p,0,.401,0,.135,.051,bronze);cyl(p,0,.44,0,.081,.04,color)
+ box(p,L/2+.1,.39,0,L*.65,.025,.094,color)
  return p
 }
 const left=flipper(-1),right=flipper(1)
@@ -1643,23 +2020,28 @@ for(const [x,z,X0,Z0] of stops){
  if(z===Z+.67&&Z0===z)continue
  for(const [h,r,m] of [[.113,.082,bronze],[.184,.046,bright],[.221,.014,lit]])rod(world,v(x,h,z),v(X0,h,Z0),r,m)
 }
-for(const r of [.68,1.64]){
- const a=Array.from({length:37},(_,i)=>v(3.37+r*cos(i*pi/72),.136,-.21-r*sin(i*pi/72)))
+for(const [x,z,u,w] of guides){
+ rod(common,v(x,.105,z),v(u,.105,w),.019,bronze)
+ rod(common,v(x,.16,z),v(u,.16,w),.012,bright)
+}
+for(const [x,z,r] of posts)cyl(common,x,.184,z,r,.368,bright)
+for(const arc of bends){
+ const a=arc.map(([x,z])=>v(x,.136,z))
  rail(world,a,.065,bronze);rail(world,a.map(p=>p.clone().addScaledVector(up,.069)),.026,bright)
 }
 box(world,4.55,.009,4.64,.9,.016,9.84,dark)
 for(const k of [-1,1])box(world,4.55+k*.264,.025,4.62,.026,.031,9.74,bright)
-const spring=node(outside,4.54,.203,9.42)
+const spring=node(outside,4.54,.137,9.33)
 cyl(spring,0,0,0,.232,.17,bronze).rotation.x=pi/2
 cyl(spring,0,0,.595,.078,1.12,gilt).rotation.x=pi/2
 for(let i=0;i<10;i++)ring(spring,0,0,.096+i*.091,.146,.029,bright).rotation.x=0
 for(const [j,pts] of slings.entries()){
  const g=new T.Shape(pts.map(([x,z])=>new T.Vector2(x,-z)))
  for(const [h,depth,m] of [[.01,.286,wood],[.32,.04,gilt],[.383,.014,j?enamel:wine]]){
-  const s=mesh(common,new T.ExtrudeGeometry(g,{depth,bevelThickness:.018,bevelSize:.043,bevelSegments:3}),m,0,h,0);s.rotation.x=-pi/2
+  const s=mesh(common,new T.ExtrudeGeometry(g,{depth,bevelThickness:.018,bevelSize:.009,bevelSegments:3}),m,0,h,0);s.rotation.x=-pi/2
  }
- for(const [x,z] of pts){cyl(common,x,.206,z,.102,.414,bright);orb(common,x,.45,z,.075,lit)}
- for(let i=0;i<3;i++)orb(common,center+(j?1:-1)*(3.225-i*.145),.414,5.33+i*.33,.075,lit,.031)
+ for(const [x,z] of pts){cyl(common,x,.365,z,.056,.07,bright);orb(common,x,.45,z,.075,lit)}
+ for(let i=0;i<3;i++)orb(common,center+(j?1:-1)*(2.814-i*.136),.414,5.59+i*.59,.075,lit,.031)
  shadow(common,pts[0][0],.014,5.76,3,3)
 }
 const halos=lamps.map(([x,z],i)=>{
@@ -1686,13 +2068,13 @@ for(const k of [-1,1]){
  cyl(world,x,.462,3.52,.082,.9,gilt)
  orb(world,x,.936,3.52,.109,lit)
 }
-const vane=node(outside,center,.527,3.52)
+const vane=node(outside,center,.35,3.52)
 box(vane,0,0,0,1.308,.568,.058,bronze)
 for(const a of [0,pi]){
  const side=node(vane);side.rotation.y=a
  label(side,'P I L O T',0,0,.038,1.26,.516,false,'#132f2d')
 }
-cyl(world,center,.527,3.52,.033,1.74,bright).rotation.z=pi/2
+cyl(world,center,.35,3.52,.033,1.74,bright).rotation.z=pi/2
 const magnet=ink(0xa76b39)
 cyl(foyer,X,.032,padZ,.59,.05,bronze)
 cyl(foyer,X,.065,padZ,.541,.022,enamel)
@@ -1713,7 +2095,7 @@ for(const k of [-1,1]){
  }
 }
 batch(common);batch(court)
-const ballTrace=orb(scene,0,0,0,ballR*1.1,ink(0xabfaff,{transparent:true,opacity:.39,depthTest:false,depthWrite:false}))
+const ballTrace=orb(scene,0,0,0,.215,ink(0xabfaff,{transparent:true,opacity:.39,depthTest:false,depthWrite:false}))
 ballTrace.renderOrder=12
 
 // Lawn mechanisms use the same positions and radii as the collision surfaces.
@@ -1764,7 +2146,7 @@ for(const k of [-1,1]){
  const x=center+k*span
  for(let j=0;j<3;j++){
   const z=PZ-.74-j*.23
-  rod(common,v(x-.32*k,.019,z),v(x-1.53*k,.019,z+.398),.02,timing[k<0?0:1])
+  rod(common,v(x-.32*k,.019,z),v(x-1.53*k,.019,z+.398),.02,timing[k>0?0:1])
  }
 }
 function gardenLights(s){
@@ -2030,7 +2412,9 @@ const chrome=new T.ShaderMaterial({
  gl_FragColor=vec4(mix(vec3(.004,.0037,.0075),col,lightLeft),1.);
  #include <colorspace_fragment>
  }`})
-const ball=mesh(movable,new T.SphereGeometry(ballR,52,36),chrome)
+// Skyway uses a larger ball in overview so the player can follow it.
+const visibleRadius=.195
+const ball=mesh(movable,new T.SphereGeometry(visibleRadius,52,36),chrome)
 const spot=shadow(movable,0,0,0,.89,.89,.95)
 const gleam=flare(movable,0,0,0,0x64eaff,.99,.27)
 const trailMat=ink(0x8ffaff,{transparent:true,depthWrite:false,opacity:.47})
@@ -2056,27 +2440,26 @@ function reflectRoom(t){
 // Reuse Skyway's cabinet, impact directions and the player's sound preferences.
 const cabinet=createCabinet(classifyImpact,document.querySelectorAll('[data-sound]'))
 const glass=$('glass'),ctx=glass.getContext('2d')
-let lastHit=null,lastMode='ready',lastPoints=0,pressed=[false,false]
+const cueColors={rail:'#3695ff',cyan:'#19e7ff',gold:'#ffb632',green:'#38f7ad',post:'#2ab4f5',purple:'#aa57ff',leftFlipper:'#ff751f',rightFlipper:'#b876ff'}
+let lastPoints=0,lastMode='ready'
 function hitDirection(hit){
  return classifyImpact([-hit.nx,hit.nz,0],hit.yaw)
 }
+function cabinetEvent(e,s){
+ if(capture||replay||paused)return
+ if(e.kind==='coil')cabinet.play(e.down?'flip':'release',e.down?.51:.28,-e.side*.65)
+ else if(e.kind==='momentum')cabinet.play('beam',.32,e.x*.65,1.32)
+ else if(e.kind==='rollover')cabinet.play('bell',.17)
+ else cabinet.strike(e,s,null)
+}
 function cabinetFrame(s){
  if(capture||replay||paused)return
- if(s.mode!==lastMode){
-  if(s.mode==='shooter')cabinet.play('launch',.48)
-  if(s.mode==='lost'||s.mode==='over')cabinet.finish()
-  if(s.mode==='entry'||s.mode==='ride')cabinet.play('bell',.37)
-  lastMode=s.mode
- }
- if(s.impact&&lastHit!==s.impact){
-  lastHit=s.impact
-  const d=hitDirection(lastHit)
-  cabinet.play(lastHit.kind,Math.min(.44,lastHit.speed*.046),d?.side||0)
- }
- if(s.score>lastPoints)cabinet.play('bell',.17,0,1+(s.score%500)*.0006)
+ if(s.score>lastPoints)flapSound()
  lastPoints=s.score
- for(let i=0;i<2;i++)if(pressed[i]!==s.buttons[i]){
-  pressed[i]=s.buttons[i];cabinet.play(pressed[i]?'flip':'release',pressed[i]?.46:.26,i? .62:-.62)
+ if(s.mode!==lastMode){
+  if(s.mode==='lost'||s.mode==='over'){cabinet.stop();cabinet.finish()}
+  if(s.mode==='entry'||s.mode==='ride'){cabinet.stop();cabinet.play('bell',.37)}
+  lastMode=s.mode
  }
  cabinet.rolling(s.mode==='play'||s.mode==='shooter'?Math.hypot(s.vx,s.vz):0)
 }
@@ -2094,7 +2477,7 @@ function visor(s){
  ctx.lineTo(.72,.93);ctx.lineTo(1,.82);ctx.lineTo(1,1);ctx.lineTo(0,1)
  ctx.fillStyle='#0a1731';ctx.fill();ctx.strokeStyle='#72ddfb';ctx.lineWidth=.005;ctx.stroke();ctx.restore()
  const hit=s.impact
- if(hit&&s.elapsed-hit.time<IMPACT_SECONDS)drawImpactCue(ctx,{width:w,height:h,direction:hitDirection(hit),age:s.elapsed-hit.time,colour:hit.kind==='bumper'?'#ffbc62':'#65e4ff',strength:minmax(hit.speed/13,.2,1)})
+ if(hit&&s.elapsed-hit.time<IMPACT_SECONDS)drawImpactCue(ctx,{width:w,height:h,direction:hitDirection(hit),age:s.elapsed-hit.time,colour:cueColors[hit.tone]||'#e2ffff',strength:minmax(hit.speed/12,.35,1)})
 }
 let best=0
 try{best=Number(localStorage.getItem('pp-mansion:best'))||0}catch{}
@@ -2109,7 +2492,18 @@ function progress(s){
  $('sets').hidden=replay
 }
 
-const rec={"j":7676,"actions":[[0,"fire",0.9989841663790867,0.42436392162926495],[1525,1,true],[1567,1,false],[1670,1,true],[1712,1,false],[2735,0,true],[2777,0,false],[5370,0,true],[5412,0,false],[5990,1,true],[6032,1,false],[7330,1,true],[7372,1,false]],"entry":4342,"hoops":8}
+const directions={KeyQ:[-1,0],KeyW:[0,1],KeyE:[1,0],KeyS:[0,-1],
+ Numpad1:[-1,-1],Numpad2:[0,-1],Numpad3:[1,-1],Numpad4:[-1,0],
+ Numpad6:[1,0],Numpad7:[-1,1],Numpad8:[0,1],Numpad9:[1,1]};
+let lastClack=-Infinity;
+function flapSound(){
+ // A carry is one mechanism. Merge fast consecutive awards into one sound.
+ const now=performance.now();
+ if(now-lastClack<135)return;
+ lastClack=now;
+ cabinet.play('clack',.057,0,1,.061);
+}
+const rec={"seed":6,"j":21651,"actions":[[0,"fire",0.85],[14390,1,true],[14558,1,false],[17910,0,true],[18078,0,false],[19975,1,true],[20143,1,false]],"entry":9831,"hoops":3}
 let b=game(),saved=null,replay=false,paused=false,front=false,inside=true,frame=0,index=0,lag=0,pull=0
 const panel=$('panel'),plunger=$('plunger'),dial=$('dial'),history=[]
 function size(){
@@ -2117,7 +2511,7 @@ function size(){
  renderer.setSize(Math.round(w*d),Math.round(h*d),false);camera.aspect=w/h;glass.width=stage.width;glass.height=stage.height
 }
 function shot(eye,target,fov){
- camera.position.copy(eye);camera.fov=fov;camera.near=.032;camera.lookAt(target);camera.updateProjectionMatrix()
+ camera.position.copy(eye);camera.fov=fov;camera.near=.022;camera.lookAt(target);camera.updateProjectionMatrix()
 }
 function tableView(){
  const at=b.hall?v(center,1.55,.09):v(0,2.76,-1.23)
@@ -2135,33 +2529,33 @@ function aim(s){
  groundDoor(s.used?1:1-ease(.09,.67,t)+ease(2.94,3.6,t))
  upperDoor(1-ease(6.77,7.17,t));rearGate(1-ease(7.16,7.57,t))
  kicker.position.z=.49-.65*ease(7.56,7.87,t)*(1-ease(7.87,8.28,t))
- const pos=v(s.x,ballR+.013,s.z)
+ const pos=v(s.x,visibleRadius,s.z)
  if(s.mode==='ride'){
   if(t<8.41){
    const a=ease(0,.49,t),c=ease(1.12,2.05,t)
-   pos.set(mix(s.from[0],X,a),ballR+.021+S*h,mix(mix(s.from[1],padZ,a),Z,c)-ease(7.57,8.39,t)*1.22)
+   pos.set(mix(s.from[0],X,a),visibleRadius+.021+S*h,mix(mix(s.from[1],padZ,a),Z,c)-ease(7.57,8.39,t)*1.22)
   }else{
    const a=pathTime(t),p=stair(a)
-   pos.set(cx+S*p.x,ballR+.01+p.y*S+.055*Math.abs(sin(a*N*pi)),cz+S*p.z)
+   pos.set(cx+S*p.x,visibleRadius+.01+p.y*S+.055*Math.abs(sin(a*N*pi)),cz+S*p.z)
   }
  }
  if(s.mode==='entry'){
   const u=ease(0,1.56,s.age)
-  pos.set(mix(s.from[0],doorX,ease(0,.83,s.age)),ballR+.012+.54*ease(.31,1.3,s.age),mix(s.from[1],-8.427,u))
+  pos.set(mix(s.from[0],doorX,ease(0,.83,s.age)),visibleRadius+.54*ease(.31,1.3,s.age),mix(s.from[1],-8.427,u))
  }else if(s.mode==='leave'&&s.used){
   const u=ease(0,1.73,s.age)
-  pos.set(s.from[0]-.081*sin(u*pi),ballR+.012,mix(s.from[1],4.62,u))
+  pos.set(s.from[0]-.081*sin(u*pi),visibleRadius+.012,mix(s.from[1],4.62,u))
  }
  const axis=up.clone().cross(pos.clone().sub(ball.position))
- if(axis.length()<1&&axis.length()>.00001)ball.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis.clone().normalize(),axis.length()/ballR))
- ball.position.copy(pos);gleam.position.copy(pos);spot.position.copy(pos).y-=ballR-.003
+ if(axis.length()<1&&axis.length()>.00001)ball.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis.clone().normalize(),axis.length()/visibleRadius))
+ ball.position.copy(pos);gleam.position.copy(pos);spot.position.copy(pos).y-=visibleRadius-.003
  ballTrace.position.copy(pos)
  const light=s.mode==='ride'?1-ease(8.08,8.38,t)+ease(8.41,8.72,t):1
  chrome.uniforms.lightLeft.value=light
  const seated=inside&&!['ride','leave'].includes(s.mode)
  if(front){
   const wide=camera.aspect>1
-  shot(v(-1.37,ballR+.012,wide?-.93:-2.43),v(.05,wide?4.33:4.1,-8.52),wide?79:99)
+  shot(v(-1.37,.217,wide?-.93:-2.43),v(.05,wide?4.33:4.1,-8.52),wide?79:99)
  }else if(s.mode==='ride'){
   const portrait=bound((.8-camera.aspect)/.42,0,1)
   if(t<8.41){
@@ -2182,8 +2576,9 @@ function aim(s){
    const look=eye.clone().add(v(sin(gaze),-.074+.87*Math.max(0,cos(gaze)),-cos(gaze)))
    shot(eye,look.lerp(target,ease(0,.58,s.age)),camera.aspect<.85?106:96)
   }else{
-   const pitch=-.074+.87*approach
-   const eye=pos.clone();eye.y+=.042+(s.seat>=0?.43:0)
+   const lift=ease(0,1,s.lift)
+   const pitch=-.074+.87*approach-lift*.19
+   const eye=pos.clone();eye.y=.137+.042+lift*.49
    const hfov=camera.aspect<.85?83:113
    const fov=360/pi*Math.atan(Math.tan(hfov*pi/360)/camera.aspect)
    shot(eye,eye.clone().add(v(sin(gaze),pitch,-cos(gaze))),mix(fov,camera.aspect<.85?106:96,approach))
@@ -2204,11 +2599,12 @@ function prompt(s){
  if(s.mode==='entry')return 'Front door  +1,000'
  if(s.mode==='leave')return s.used?'Downstairs  +2,000':'Return to the lawn'
  if(s.mode==='play'&&s.z>7.25&&s.z<8.12&&Math.hypot(s.vx,s.vz)<.18&&s.seat<0)
-  return s.x>center?'Hold the right flipper to cradle':'Hold the left flipper to cradle'
+  return s.x>center?'Hold purple to cradle':'Hold orange to cradle'
  if(s.mode==='lost')return 'Ball out  ·  Lights saved'
  if(s.mode==='over')return 'Game over'
  if(s.elapsed<s.until)return s.notice
- if(s.seat>=0)return 'Release to roll, then flip'
+ if(s.seat>=0)return (s.seat?'Orange':'Purple')+'  \u00b7  Release to roll'
+ if(s.rollSide)return (s.rollSide===1?'Purple':'Orange')+'  \u00b7  Tap again to shoot'
  if(s.used)return 'Circuit complete  ·  Lift closed'
  if(s.hall)return 'Roll slowly onto the glowing lift pad'
  if(s.mask===7)return 'Shoot the open front door'
@@ -2221,7 +2617,7 @@ function draw(){
  scene.fog=(front||(!inside&&b.mode!=='ride'))?null:mist;boards(b)
  left.rotation.y=b.flips[0];right.rotation.y=pi-b.flips[1]
  vane.rotation.x=b.spinner
- spring.position.z=9.42+pull*.76
+ spring.position.z=9.33+pull*.76
  magnet.color.setHex(b.used?0x725e48:b.mask===7?0x5affff:0xb5875e)
  for(const [i,{bulb,glow}] of halos.entries()){
   const active=!!(b.mask&(1<<i)),hit=b.last===i&&b.time-b.flash<.24
@@ -2242,6 +2638,13 @@ function draw(){
  $('menu').textContent=replay?'Exit':'Pause'
  for(const [i,id] of ['L','R'].entries())$(id).classList.toggle('down',b.buttons[i])
  dial.style.setProperty('--fill',100*b.energy+'%')
+ dial.dataset.coil=b.mode!=='play'||!b.free?'locked':b.energy+1e-9<1/3?'low':'ready'
+ const pulse=b.mode==='play'&&b.elapsed-b.pulseAt<.24
+ $('dot').hidden=!pulse
+ if(pulse){
+  $('dot').style.left=50+38*b.pulseX+'%'
+  $('dot').style.top=50-38*b.pulseY+'%'
+ }
  const passage=b.mode==='entry'||b.mode==='leave'
  stage.style.opacity=passage?1-ease(1.17,1.61,b.age):b.mode==='play'&&b.entries&&b.age<.105?ease(0,.105,b.age):a>8.05&&a<8.76?Math.max(0,1-ease(8.05,8.39,a)+ease(8.41,8.76,a)):1
 }
@@ -2249,29 +2652,30 @@ function advance(dt){
  lag+=dt
  while(lag>=tickSeconds(b)){
   if(replay)while(rec.actions[index]?.[0]===frame){
-   const [n,k,y,u]=rec.actions[index++]
-   if(k==='fire')fire(b,y,u)
+   const [n,k,y]=rec.actions[index++]
+   if(k==='fire')fire(b,y)
    else b.buttons[k]=y
   }
-  if(touch!==null&&b.nudge&&inside){
-    const {x,z}=touch
-    push(b,x*cos(b.yaw)-z*sin(b.yaw),x*sin(b.yaw)+z*cos(b.yaw))
-  }
-  lag-=tickSeconds(b);step(b);frame++
+  lag-=tickSeconds(b);step(b,replay||capture?null:cabinetEvent);frame++
   if(replay&&frame>rec.j+hz*15&&!capture){restore();break}
-  if(b.mode==='over'&&!replay&&!capture){menu();break}
+  if(b.mode==='over'&&!replay&&!capture)break
  }
+ if(b.mode==='over'&&!replay&&!capture){menu();cabinet.finish()}
  draw()
 }
 let last=performance.now(),touch=null,drag=null,spaceAt=null
 function tick(now){
- const dt=minmax((now-last)/1000,0,.07);last=now
+ const dt=minmax((now-last)/1000,0,.09);last=now
  if(spaceAt!==null)setPull((now-spaceAt)/1000)
- if(!paused&&(b.mode!=='ready'||replay||pull>0||b.buttons.some(Boolean)||b.flips.some(a=>a!==rest)||b.elapsed<b.until))advance(dt)
+ if(!paused&&(b.mode!=='ready'||replay||pull>0||b.buttons.some(Boolean)||b.flips.some(a=>Math.abs(a-rest)>1e-8)||b.elapsed<b.until))advance(dt)
  requestAnimationFrame(tick)
 }
-function resetInput(){
- spaceAt=null;touch=drag=null;pull=0;b.nudge=null;b.buttons.fill(false);$('dot').hidden=true
+function resetInput(keepBats=false){
+ spaceAt=null;touch=drag=null;pull=0;push(b,0,0);$('dot').hidden=true
+ if(!keepBats){
+  held.clear();driveKeys.clear()
+  for(let i=0;i<2;i++)bat(b,i,false)
+ }
  $('thumb').style.top='3px';$('power').textContent='PULL'
 }
 function resume(){
@@ -2288,10 +2692,10 @@ function menu(){
  if(!panel.open)panel.showModal()
 }
 function watch(short){
- saved={b,inside};replay=true;inside=false;frame=0;index=0;b=game()
+ saved={b,inside};replay=true;inside=false;frame=0;index=0;b=game(rec.seed)
  if(short)while(frame<(short==='door'?rec.entry-hz:rec.j+1)){
   while(rec.actions[index]?.[0]===frame){
-   const [,k,y,u]=rec.actions[index++];if(k==='fire')fire(b,y,u);else b.buttons[k]=y
+   const [,k,y]=rec.actions[index++];if(k==='fire')fire(b,y);else b.buttons[k]=y
   }
   step(b);frame++
  }
@@ -2312,16 +2716,25 @@ function houseView(on){
 $('door').onclick=()=>watch('door')
 $('front').onclick=()=>houseView(true);$('houseClose').onclick=()=>houseView(false)
 $('return').onclick=resume;$('menu').onclick=menu;$('watch').onclick=()=>watch(false);$('tour').onclick=()=>watch(true)
-$('restart').onclick=()=>{b=game();inside=true;lastReflection=-999;resume()}
-$('cam').onclick=()=>{inside=!inside;draw() }
+$('restart').onclick=()=>{b=game();resetInput();inside=true;lastReflection=-999;resume()}
+$('cam').onclick=()=>{inside=!inside;if(touch?.x!=null)push(b,touch.x,touch.z,!inside);draw()}
 panel.oncancel=e=>{e.preventDefault();if(b.mode!=='over')resume()}
+const held=new Map(),driveKeys=new Set()
+function hold(key,i,down){
+ if(replay||paused)return
+ if(down)held.set(key,i)
+ else if(!held.delete(key))return
+ bat(b,i,[...held.values()].includes(i),cabinetEvent)
+}
 for(const [i,id] of ['L','R'].entries()){
  const el=$(id)
- el.onpointerdown=e=>{if(!replay){el.setPointerCapture(e.pointerId);b.buttons[i]=true}}
- el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>{if(!replay)b.buttons[i]=false}
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);hold(e.pointerId,i,true)}
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>hold(e.pointerId,i,false)
 }
 function setPull(value){
- pull=minmax(value)
+ const power=Math.round(100*minmax(value))/100
+ if(!pull&&power&&!capture&&!replay)cabinet.play('pull',.42,.4,.89)
+ pull=power
  $('thumb').style.top=3+(plunger.clientHeight-52)*pull+'px'
  $('power').textContent=pull?Math.round(pull*100)+'%':'PULL'
 }
@@ -2332,15 +2745,13 @@ plunger.onpointermove=e=>{
  const range=plunger.clientHeight-52
  setPull((e.clientY-drag.y)/range)
 }
-plunger.onpointerup=e=>{if(e.pointerId===drag?.id){fire(b,pull);resetInput();draw()}}
-plunger.onpointercancel=()=>{resetInput();draw()}
+plunger.onpointerup=e=>{if(e.pointerId===drag?.id){fire(b,pull);resetInput(true);draw()}}
+plunger.onpointercancel=()=>{resetInput(true);draw()}
 function direct(e){
  const r=dial.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,z=(e.clientY-r.top)/r.height-.5
- if(Math.hypot(x,z)<.07){push(b,0,0);$('dot').hidden=true;return}
+ if(Math.hypot(x,z)<.12){touch.x=touch.z=0;push(b,0,0);$('dot').hidden=true;return}
  touch.x=x;touch.z=z
- const a=inside?b.yaw:0
- push(b,x*cos(a)-z*sin(a),x*sin(a)+z*cos(a))
- $('dot').hidden=false;$('dot').style.left=(50+77*x)+'%';$('dot').style.top=(50+77*z)+'%'
+ push(b,x,z,!inside)
 }
 dial.onpointerdown=e=>{if(!replay&&!touch){touch={id:e.pointerId};dial.setPointerCapture(e.pointerId);direct(e)}}
 dial.onpointermove=e=>{if(e.pointerId===touch?.id)direct(e)}
@@ -2355,17 +2766,18 @@ function key(e){
  if(e.code==='Space'){
   e.preventDefault()
   if(b.mode!=='ready'||drag)return
-  if(down){spaceAt=performance.now();cabinet.play('pull',.29)}
-  else if(spaceAt!==null){setPull((performance.now()-spaceAt)/1000);fire(b,pull);resetInput();draw()}
+  if(down)spaceAt=performance.now()
+  else if(spaceAt!==null){setPull((performance.now()-spaceAt)/1000);fire(b,pull);resetInput(true);draw()}
  }
  if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(e.code)){
-  e.preventDefault();b.buttons[e.code==='ArrowLeft'||e.code==='KeyA'?0:1]=down
+  e.preventDefault();hold(e.code,e.code==='ArrowLeft'||e.code==='KeyA'?0:1,down)
  }
- const dir={KeyQ:[-1,0],KeyW:[0,-1],KeyE:[1,0],KeyS:[0,1]}[e.code]
- if(dir&&touch?.id==null){
-  if(!down){touch=null;push(b,0,0);return}
-  const [x,z]=dir,a=inside?b.yaw:0
-  touch={x,z};push(b,x*cos(a)-z*sin(a),x*sin(a)+z*cos(a))
+ if(directions[e.code]&&touch?.id==null){
+  if(down)driveKeys.add(e.code);else driveKeys.delete(e.code)
+  let x=0,z=0
+  for(const code of driveKeys){x+=directions[code][0];z-=directions[code][1]}
+  touch=driveKeys.size?{x,z}:null
+  push(b,x,z,!inside)
  }
 }
 addEventListener('keydown',key);addEventListener('keyup',key)

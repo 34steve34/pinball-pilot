@@ -1,6 +1,6 @@
 const root=self.registration.scope;
 const prefix='pinball-pilot:'+root+':';
-const cacheName=prefix+'54fef6ae3bac3629';
+const cacheName=prefix+'9ec9cdcf2bc561a3';
 const assets=['mansion.html','app.webmanifest','pilot-180.png','pilot-192.png','pilot-512.png','pilot-maskable.png'];
 const pages=new Set(['','index.html','index','chrome-lab.html','chrome-lab']);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -9,7 +9,8 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
    const url=root+path;
    const response=await fetch(url,{cache:'reload',credentials:'same-origin'});
    if(!response.ok||response.type!=='basic'||response.redirected)throw Error('Missing game asset');
-   if(!path&&!(await response.clone().text()).includes('Pinball Pilot · v0.2.15'))throw Error('Skyway update still publishing');
+   if(!path&&!(await response.clone().text()).includes('Pinball Pilot · v0.2.16'))throw Error('Skyway update still publishing');
+   if(path==='mansion.html'&&!(await response.clone().text()).includes('name="application-version" content="0.2.16"'))throw Error('Mansion update still publishing');
    await cache.put(url,response);
  }));
  // Replace the cached routes without reloading or interrupting any active game.
