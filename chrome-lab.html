@@ -284,6 +284,15 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
  #tally #drawPanel span{font-size:11px}
  #tally #drawPanel #drawStatus{font-size:12px}
 }
+#start{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#start[hidden]{display:none}
+#hero .links{display:grid;grid-template-columns:max-content max-content;justify-items:center;row-gap:2px}
+#hero .links [data-install]{grid-column:2;grid-row:1}
+#hero .links [data-install][hidden]{display:none}
+#hero #mansion{grid-column:1;grid-row:2;gap:5px;padding:0 8px;min-height:26px;position:relative;border-radius:16px;color:#ffe3ac;border:1px solid #c79d60;background:linear-gradient(#164943,#062721);font:700 11px system-ui;white-space:nowrap}
+#hero #mansion::after{content:"";position:absolute;inset:-3px -4px -7px}
+#hero #mansion small{font-size:8px;letter-spacing:.04em;color:#8de0c9}
+#hero #mansion:hover,#hero #mansion:focus-visible{background:#195951}
 
 </style></head>
 <body>
@@ -293,7 +302,8 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 <h1>PINBALL<b>PILOT</b></h1>
 <p id="lead">Loading the chrome table…</p>
 <div class="row" id="start" hidden><button class="primary" id="play">Enter the ball</button></div>
-<div class="links"><button id="help">How to play</button><button data-install hidden>Install</button></div>
+<div class="links"><button id="help">How to play</button><button data-install hidden>Install</button>
+<a id="mansion" href="./mansion.html" aria-label="Play The Mansion, work in progress"><span>Mansion</span><small>WIP</small></a></div>
 <p data-help hidden></p>
 </div>
 <section class="board" aria-label="Online leaderboard">
@@ -333,7 +343,7 @@ p{font:500 clamp(13px,1.85vw,17px)/1.42 system-ui;color:#d8e6ff;max-width:32ch}
 <p><b>Skyway toll</b> Shoot up either gold arrow. The collector sleeps 85% of the time. Slip past him and exit for 1,500 points. If he’s awake, he takes up to 2,000 points, 200 at a time. Weak shots roll back.</p>
 <p><b>UFO · 2,000</b> Find the alien under the green beam. The clown pays 1,000. Light all six side targets for an extra 2,000. Each remaining light pays 100 when you drain.</p>
 <p><b>High scores</b> After ball three, match your last two digits to the draw for an extra ball. You have a 1 in 10 chance. Table view keeps your score eligible. Switching to Chase makes the rest of the game practice only.</p>
-<footer><small>Pinball Pilot · v0.2.14</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
+<footer><small>Pinball Pilot · v0.2.15</small><button class="primary" id="guidePlay" hidden>Enter the ball</button></footer></dialog>
 <div id="hud" hidden><div id="top"><div id="score"><small id="ballNo">Ball 1</small><span id="points">0</span><div id="bank" role="img" aria-label="0 of 6 targets"><div id="leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="targetCount">0/6</span><span id="sets">Sets 0</span></div></div>
 <button id="skip" hidden>Skip entry</button><button id="cam">View</button><button id="pause">Pause</button></div>
 <button id="backIn" hidden>Back to seat</button><div id="message"></div><div id="chuteAlert" role="status" hidden><b>⚠ SIDE CHUTE</b>Straight past the flippers!</div>
