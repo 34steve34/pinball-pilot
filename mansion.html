@@ -1,8 +1,12 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pinball Pilot · The Mansion</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Pinball Pilot · The Mansion</title>
+<meta name="theme-color" content="#081917">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="icon" href="./pilot-192.png">
+<style>
 *{box-sizing:border-box}body{margin:0;color:#ffe6b1;background:#081917;font:14px system-ui;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
-main{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:radial-gradient(ellipse,#264232,#071315)}
+main{position:absolute;inset:var(--play-top) 0 var(--play-bottom);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:radial-gradient(ellipse,#264232,#071315)}
 header,footer{background:linear-gradient(120deg,#152f2d,#0a201f,#122628);border-color:#a78252;border-style:solid;border-width:0 0 1px;padding:9px max(12px,env(safe-area-inset-left))}
-header{padding-top:max(8px,env(safe-area-inset-top))}footer{padding-bottom:max(9px,env(safe-area-inset-bottom));border-width:1px 0 0}
+header{padding-top:8px}footer{border-width:1px 0 0}
 .row{margin:auto;max-width:700px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 small{display:block;text-transform:uppercase;font:700 10px system-ui;letter-spacing:.16em;color:#dbb679}
 h1,h2{font:normal clamp(19px,5.6vw,26px) Georgia;margin:2px 0;color:#ffedc5}
@@ -26,7 +30,7 @@ dialog::backdrop{background:#041211a8}dialog p{line-height:1.6;color:#f6ebd8}dia
 #return{background:#e4c38c;color:#152724}#houseClose{position:absolute;right:14px;bottom:12px}
 main.photo{display:block}main.photo #screen{height:100%}main.photo :is(header,footer,#task,#hud,#plunger,#playback){display:none}
 @media(max-width:375px){header button{padding:0 8px}small{font-size:9px}header{padding-inline:7px}h1{font-size:17px}}
-@media(max-height:535px){main{grid-template-rows:46px 1fr}footer{position:absolute;bottom:0;left:0;width:100%;background:none;border:0;pointer-events:none}footer button{pointer-events:auto}#L,#R{max-width:18vw}#dial{position:absolute;bottom:85px;left:4vw}#plunger{right:4vw;bottom:26%}header{padding:2px 10px}header small{display:inline}header h1{display:inline;padding-left:14px}#task{max-width:52%}}
+@media(orientation:landscape) and (max-height:535px){main{grid-template-rows:46px 1fr}footer{position:absolute;bottom:0;left:0;width:100%;background:none;border:0;pointer-events:none}footer button{pointer-events:auto}#L,#R{max-width:18vw}#dial{position:absolute;bottom:85px;left:4vw}#plunger{right:4vw;bottom:26%}header{padding:2px 10px}header small{display:inline}header h1{display:inline;padding-left:14px}#task{max-width:52%}}
 #glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #sets{position:absolute;right:8px;top:9px;padding:5px 10px;background:#051528d9;border:1px solid #b5e3ff40;border-radius:20px;color:#ffe4ae;font:600 11px system-ui}
 main.photo #sets{display:none}
@@ -38,9 +42,27 @@ main.photo #sets{display:none}
 #tables{display:block;text-decoration:none;color:#c5f0ef;font-weight:600;padding:14px 0 0}
 .sound{display:flex;gap:6px}
 [data-sound]:after{content:' off'}[data-sound][aria-pressed=true]:after{content:' on'}
-dialog{padding:16px;overflow:auto}dialog h2{margin:4px}dialog p{font-size:13px;line-height:1.42;margin:8px 0}
+dialog{padding:16px;overflow:auto;max-height:calc(var(--play-height) - 18px);top:var(--play-top);bottom:var(--play-bottom)}dialog h2{margin:4px}dialog p{font-size:13px;line-height:1.42;margin:8px 0}
 dialog button{touch-action:pan-y}
-@media(max-height:535px){#task{bottom:18%}#sets{font-size:10px}#L,#R{font-size:14px}}
+@media(orientation:landscape) and (max-height:535px){#task{bottom:18%}#sets{font-size:10px}#L,#R{font-size:14px}}
+:root {
+  --hidden-bottom:0px;
+  --visible-top:0px;
+  --bar-top:env(safe-area-inset-top,0px);
+  --bar-bottom:env(safe-area-inset-bottom,0px);
+}
+/* Some Android navigation modes overlay the page with zero reported insets. */
+@media (orientation:portrait) and (max-width:700px) {
+  :root.android:not(:fullscreen) {
+    --bar-top:max(32px,env(safe-area-inset-top,0px));
+    --bar-bottom:max(52px,env(safe-area-inset-bottom,0px));
+  }
+}
+:root {
+  --play-top:calc(var(--visible-top) + var(--bar-top));
+  --play-bottom:calc(var(--hidden-bottom) + var(--bar-bottom));
+  --play-height:calc(100% - var(--play-top) - var(--play-bottom));
+}
 </style></head><body><main id="app">
 <header><div class="row"><div><small>Pinball Pilot</small><h1>The Mansion</h1></div><div><small id="number">Ball 1 / 3</small><span id="score">000000</span></div><button id="cam">Table</button><button id="menu">Pause</button></div></header>
 <section id="screen"><canvas id="stage"></canvas><canvas id="glass"></canvas><div id="sets"></div><div id="hud"><i>I</i><i>II</i><i>III</i></div><div id="playback" hidden>REPLAY</div>
@@ -48,8 +70,45 @@ dialog button{touch-action:pan-y}
 <div id="task">Light all three bumpers to open the door</div><button hidden id="houseClose">Back to table</button></section>
 <footer><div class="row"><button id="L">LEFT</button><button id="dial" aria-label="Momentum"><span id="dot" hidden></span></button><button id="R">RIGHT</button></div></footer>
 <dialog id="panel"><small>Pinball Pilot</small><h2 id="title">The Mansion</h2><small id="best"></small><p id="guide"></p>
-<button id="return">Continue</button><div class="sound"><button data-sound>Sound</button><button data-roll>Roll</button></div><button id="watch">Watch a full run</button><button id="door">Front door from inside the ball</button><button id="tour">Ride the lift & stairs</button><button id="front">Look up from the lawn</button><button id="restart">New game</button><a id="tables" href="./index.html">Back to Skyway</a></dialog>
-</main><script type="module">
+<button id="return">Continue</button><button id="fullScreen" hidden>Full screen</button><div class="sound"><button data-sound>Sound</button><button data-roll>Roll</button></div><button id="watch">Watch a full run</button><button id="door">Front door from inside the ball</button><button id="tour">Ride the lift & stairs</button><button id="front">Look up from the lawn</button><button id="restart">New game</button><a id="tables" href="./index.html">Back to Skyway</a></dialog>
+</main><script>// Keep the controls within the part of the layout viewport visible to the player.
+// This also runs when opening the Mansion directly from a phone.
+(() => {
+  const root = document.documentElement;
+  const viewport = window.visualViewport;
+  const android = navigator.userAgentData?.platform === 'Android' || /Android/i.test(navigator.userAgent);
+  root.classList.toggle('android', android);
+  function measure() {
+    // Store only the obscured edges. CSS can follow a rotation immediately,
+    // even before the browser delivers its next visual viewport event.
+    const top = Math.max(0,viewport?.offsetTop || 0);
+    const bottom = Math.max(0,innerHeight - top - (viewport?.height || innerHeight));
+    root.style.setProperty('--hidden-bottom', Math.ceil(bottom) + 'px');
+    root.style.setProperty('--visible-top', Math.ceil(top) + 'px');
+  }
+  measure();
+  for (const event of ['resize','pageshow','fullscreenchange']) addEventListener(event, measure);
+  viewport?.addEventListener('resize', measure);
+  viewport?.addEventListener('scroll', measure);
+
+  const button = document.getElementById('fullScreen');
+  if (!android || !document.fullscreenEnabled || !root.requestFullscreen) return;
+  function refresh() {
+    button.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+  }
+  button.hidden = false;
+  button.onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await root.requestFullscreen({navigationUI:'hide'});
+    } catch {
+      button.textContent = 'Full screen unavailable';
+    }
+  };
+  document.addEventListener('fullscreenchange', refresh);
+  refresh();
+})();
+</script><script type="module">
 /*The MIT License
 
 Copyright © 2010-2024 three.js authors
@@ -2310,7 +2369,7 @@ function key(e){
  }
 }
 addEventListener('keydown',key);addEventListener('keyup',key)
-addEventListener('resize',()=>{size();draw()})
+new ResizeObserver(()=>{if(stage.clientWidth&&stage.clientHeight){size();draw()}}).observe($('screen'))
 addEventListener('blur',()=>{if(!capture&&!paused&&!replay)menu()})
 addEventListener('pagehide',()=>{saveBest();cabinet.stop()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!capture){cabinet.stop();if(!replay&&!paused)menu()}})
