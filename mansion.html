@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Pinball Pilot · The Mansion</title>
-<meta name="application-version" content="0.2.17">
+<meta name="application-version" content="0.2.18">
 <meta name="theme-color" content="#081917">
 <link rel="manifest" href="./app.webmanifest">
 <link rel="icon" href="./pilot-192.png">
@@ -16,8 +16,16 @@ button:hover{filter:brightness(1.23)}button:active,.down{box-shadow:inset 0 0 0 
 #score{font:bold clamp(17px,5vw,24px) monospace;letter-spacing:.07em;color:#fff1bd}
 #screen{position:relative;overflow:hidden}#stage{display:block;width:100%;height:100%}
 #task{position:absolute;bottom:6px;left:50%;width:max-content;max-width:97%;transform:translateX(-50%);background:#061315ef;border:1px solid #d4ae6970;border-radius:22px;padding:6px 12px;text-align:center;color:#ffedc9;font-weight:600;font-size:clamp(11px,3.15vw,14px);pointer-events:none}
-#hud{position:absolute;left:8px;top:8px;display:flex;gap:4px}i{display:grid;place-items:center;border-radius:50%;height:26px;width:26px;font:bold 13px Georgia;font-style:normal;background:#142122df;border:1px solid #b19569;color:#e7d2ac}
-i.on{background:#ffe69d;color:#352516;box-shadow:0 0 14px #ffbd56}
+#hud{position:absolute;left:8px;top:7px;display:flex;align-items:center;gap:4px;padding:4px 5px 4px 10px;border-radius:22px;background:#08191cf2;border:1px solid #bd995e;color:#ffe8bc;font:700 11px system-ui;pointer-events:none}
+#hud .goal{margin-right:3px}
+#hud i,.pin{display:grid;place-items:center;border-radius:50%;height:23px;width:23px;font:900 15px system-ui;color:#38220a;background:linear-gradient(#fff0a2,#ffb633);border:1px solid #fff3c8}
+#hud i.on{color:#0a3131;background:#7dfbe2;border-color:#dcfff8}
+#hud.open{border-color:#7dfbe2;color:#7dfbe2}
+#markers{position:absolute;inset:0;pointer-events:none;--diameter:clamp(23px,min(7vw,6vh),34px);font-size:var(--diameter)}
+.pin{position:absolute;left:0;top:0;width:var(--diameter);height:var(--diameter);font-size:calc(var(--diameter)*.69);line-height:1;box-shadow:0 0 0 2px #392308,0 2px 5px #0009,0 0 12px #ffb226ad}
+.pin:after{content:"";position:absolute;top:calc(100% + 3px);border:6px solid transparent;border-top:7px solid #ffc445;filter:drop-shadow(0 1px 1px #261803)}
+.pin.enter{width:64px;border-radius:10px;background:#82ffe3;border-color:white;color:#042f2c;font:900 12px system-ui;letter-spacing:.08em;box-shadow:0 0 0 2px #042f2c,0 0 12px #5affe9}
+.pin.enter:after{border-top-color:#82ffe3}
 #playback{position:absolute;top:8px;right:10px;letter-spacing:.12em;font-size:11px;color:#baffea;background:#102b2be6;border-radius:12px;padding:4px 8px}
 #plunger{position:absolute;right:max(9px,calc(50% - 235px));bottom:10%;height:clamp(140px,30%,250px);width:56px;background:linear-gradient(90deg,#0c1a18,#27483b,#0b201e);border:2px solid #b79252;box-shadow:0 4px 15px #0009;border-radius:26px;display:flex;justify-content:center;flex-direction:column;align-items:center;font:bold 11px system-ui;gap:5px;color:#ffefa7}
 [hidden]{display:none!important}#thumb{position:absolute;top:3px;height:46px;width:46px;border-radius:50%;background:radial-gradient(circle at 39% 26%,#ffbb88,#ca3923 25%,#691724 68%);border:3px solid #ffcd78;display:grid;place-items:center;font-size:20px;box-shadow:0 4px 10px #0009}
@@ -48,6 +56,9 @@ main.photo #sets{display:none}
 dialog{padding:16px;overflow:auto;max-height:calc(var(--play-height) - 18px);top:var(--play-top);bottom:var(--play-bottom)}dialog h2{margin:4px}dialog p{font-size:13px;line-height:1.42;margin:8px 0}
 dialog button{touch-action:pan-y}
 @media(orientation:landscape) and (max-height:535px){#task{bottom:18%}#sets{font-size:10px}#L,#R{font-size:14px}}
+@media(max-width:354px){#hud{gap:3px;padding-left:7px}#hud i{width:20px;height:20px;font-size:13px}#hud .wide{display:none}#sets{padding-inline:6px;font-size:10px}}
+.overview #task{top:46px;bottom:auto;max-width:97%}
+@media(min-width:720px){.overview #task{top:7px;max-width:calc(100% - 350px)}}
 :root {
   --hidden-bottom:0px;
   --visible-top:0px;
@@ -68,9 +79,11 @@ dialog button{touch-action:pan-y}
 }
 </style></head><body><main id="app">
 <header><div class="row"><div><small>Pinball Pilot</small><h1>The Mansion</h1></div><div><small id="number">Ball 1 / 3</small><span id="score">000000</span></div><button id="cam">Table</button><button id="menu">Pause</button></div></header>
-<section id="screen"><canvas id="stage"></canvas><canvas id="glass"></canvas><div id="sets"></div><div id="hud"><i>I</i><i>II</i><i>III</i></div><div id="playback" hidden>REPLAY</div>
+<section id="screen"><canvas id="stage"></canvas><canvas id="glass"></canvas>
+<div id="markers" aria-hidden="true"><b class="pin">1</b><b class="pin">2</b><b class="pin">3</b><b class="pin enter">ENTER</b></div>
+<div id="sets"></div><div id="hud" role="img"><span class="goal"><span class="wide">Front </span>Door</span><i>1</i><i>2</i><i>3</i></div><div id="playback" hidden>REPLAY</div>
 <button id="plunger" aria-label="Pull down and release to launch"><span id="thumb">↓</span><span id="power">PULL</span></button>
-<div id="task">Light all three bumpers to open the door</div><button hidden id="houseClose">Back to table</button></section>
+<div id="task">Hit bumpers 1, 2 and 3 to open the front door</div><button hidden id="houseClose">Back to table</button></section>
 <footer><div class="row"><button id="L">LEFT</button><button id="dial" aria-label="Momentum"><span id="dot" hidden></span></button><button id="R">RIGHT</button></div></footer>
 <dialog id="panel"><small>Pinball Pilot</small><h2 id="title">The Mansion</h2><small id="best"></small><p id="guide"></p>
 <button id="return">Continue</button><button id="fullScreen" hidden>Full screen</button><div class="sound"><button data-sound>Sound</button><button data-roll>Roll</button></div><button id="watch">Watch a full run</button><button id="door">Front door from inside the ball</button><button id="tour">Ride the lift & stairs</button><button id="front">Look up from the lawn</button><button id="restart">New game</button><a id="tables" href="./index.html">Back to Skyway</a></dialog>
@@ -1382,7 +1395,10 @@ function hit(b,run,e){
   b.flash=b.time;b.last=i
   if(!b.hall&&!(b.mask&(1<<i))){
    b.score+=400;b.mask|=1<<i
-   if(b.mask===7){b.unlock=b.time;refresh(b,run)}
+   if(b.mask===7){
+    b.unlock=b.time;refresh(b,run)
+    note(b,'Front door open!  ·  +500',1.8)
+   }else note(b,'Bumper '+(i+1)+' lit  ·  +500')
   }
  }
 }
@@ -2053,15 +2069,17 @@ const halos=lamps.map(([x,z],i)=>{
  const bulb=ink(0x925540)
  ring(outside,x,.251,z,.477,.039,bulb)
  ring(outside,x,.594,z,.381,.031,bulb)
- const face=tex(256,256,(q,w,h)=>{
-  q.fillStyle='#151e29';q.fillRect(0,0,w,h);q.fillStyle='#ffebae';q.font='bold 156px Georgia';q.textAlign='center';q.fillText(['I','II','III'][i],128,182)
- })
- const disk=mesh(world,new T.CircleGeometry(.368,48),ink(0xffffff,{map:face}),x,.602,z);disk.rotation.x=-pi/2
- for(let n=0;n<4;n++){
-  const g=node(world,x,0,z);g.rotation.y=n*pi/2
-  plate(g,0,.25,.45,.206,.21,ink(0xffffff,{map:face}))
+ const face=ink(0xffcf57,{map:tex(256,256,q=>{
+  q.fillStyle='#fff';q.fillRect(0,0,256,256)
+  q.fillStyle='#162326';q.font='900 210px Arial';q.textAlign='center';q.fillText(String(i+1),128,204)
+ })})
+ const disk=mesh(world,new T.CircleGeometry(.39,48),face,x,.607,z);disk.rotation.x=-pi/2
+ // Repeat the number around the skirt above ball height, clear of the light ring.
+ for(let n=0;n<6;n++){
+  const g=node(world,x,0,z);g.rotation.y=n*pi/3
+  plate(g,0,.29,.519,.312,.27,face)
  }
- return {bulb,glow:flare(outside,x,.718,z,0xffc870,1.7,.1)}
+ return {bulb,face,glow:flare(outside,x,.718,z,0xffc870,1.7,.1)}
 })
 for(const k of [-1,1]){
  const x=center+.89*k
@@ -2486,7 +2504,61 @@ function saveBest(){
  best=b.score
  try{localStorage.setItem('pp-mansion:best',String(best))}catch{}
 }
+const hud=$('hud'),badges=hud.querySelectorAll('i')
+const markers=[...$('markers').children].map((el,i)=>({
+ el,anchor:i===3?v(doorX,2.8,-8.55):v(lamps[i][0],.65,lamps[i][1]),point:v(),index:i
+}))
+let viewWidth,viewHeight,pinSize,lastMask=-1
+function markerSize(w,h){
+ viewWidth=w;viewHeight=h;pinSize=parseFloat(getComputedStyle($('markers')).fontSize)
+}
+function remainingBumpers(mask){
+ const ids=lamps.map((_,i)=>i+1).filter(n=>!(mask&(1<<(n-1))))
+ return ids.length===1?'bumper '+ids[0]:'bumpers '+(ids.length===3?'1, 2 and 3':ids.join(' and '))
+}
+function doorGuide(s){
+ const lawn=!front&&!s.hall&&!s.used&&['ready','shooter','play'].includes(s.mode)
+ hud.hidden=!lawn
+ if(s.mask!==lastMask){
+  lastMask=s.mask
+  hud.classList.toggle('open',s.mask===7)
+  hud.setAttribute('aria-label',s.mask===7?'Front door open':'Front door needs '+remainingBumpers(s.mask))
+  badges.forEach((el,i)=>{
+   const done=!!(s.mask&(1<<i))
+   el.classList.toggle('on',done);el.textContent=done?'✓':String(i+1)
+  })
+ }
+ // Project after rendering so the pointers follow the actual camera, including turns.
+ // If two bumpers line up, give the closer one the lower marker.
+ const visible=[]
+ for(const m of markers){
+  const {index,point,anchor,el}=m
+  const wanted=index===3?s.mask===7:!(s.mask&(1<<index))
+  // In the plunger lane the brass rail hides the bumpers at ball height.
+  if(!lawn||!wanted||(inside&&s.mode!=='play')){el.hidden=true;continue}
+  point.copy(anchor).applyMatrix4(camera.matrixWorldInverse)
+  if(point.z>=-camera.near){el.hidden=true;continue}
+  point.applyMatrix4(camera.projectionMatrix)
+  m.x=(point.x+1)*viewWidth/2
+  m.y=(1-point.y)*viewHeight/2-(inside?12:18)
+  const margin=index===3?36:pinSize/2+3
+  if(m.x<margin||m.x>viewWidth-margin||m.y>viewHeight-16){
+   el.hidden=true;continue
+  }
+  visible.push(m)
+ }
+ visible.sort((a,b)=>a.point.z-b.point.z)
+ for(const [i,m] of visible.entries()){
+  for(let j=0;j<i;j++){
+   const other=visible[j]
+   if(Math.abs(m.x-other.x)<pinSize+4&&Math.abs(m.y-other.y)<pinSize+12)m.y=other.y-pinSize-12
+  }
+  m.el.hidden=m.y<pinSize+(inside||viewWidth>=720?45:80)
+  m.el.style.transform='translate3d('+m.x+'px,'+m.y+'px,0) translate(-50%,-100%)'
+ }
+}
 function progress(s){
+ doorGuide(s)
  const count=mask=>mask.toString(2).split('1').length-1
  $('sets').textContent=s.hall?'Lift  \u00b7  '+(s.mode==='ride'?'Riding':'Armed'):'Hoops '+count(s.wickets)+'/4   \u00b7   Garden '+count(s.garden)+'/6'
  $('sets').hidden=replay
@@ -2509,6 +2581,7 @@ const panel=$('panel'),plunger=$('plunger'),dial=$('dial'),history=[]
 function size(){
  const w=stage.clientWidth,h=stage.clientHeight,d=Math.min(devicePixelRatio,1.7,1550/Math.max(w,h))
  renderer.setSize(Math.round(w*d),Math.round(h*d),false);camera.aspect=w/h;glass.width=stage.width;glass.height=stage.height
+ markerSize(w,h)
 }
 function shot(eye,target,fov){
  camera.position.copy(eye);camera.fov=fov;camera.near=.022;camera.lookAt(target);camera.updateProjectionMatrix()
@@ -2608,7 +2681,7 @@ function prompt(s){
  if(s.used)return 'Circuit complete  ·  Lift closed'
  if(s.hall)return 'Roll slowly onto the glowing lift pad'
  if(s.mask===7)return 'Shoot the open front door'
- return 'Light all three bumpers to open the door'
+ return 'Hit '+remainingBumpers(s.mask)+' to open the front door'
 }
 function draw(){
  chrome.uniforms.lightLeft.value=1
@@ -2619,12 +2692,12 @@ function draw(){
  vane.rotation.x=b.spinner
  spring.position.z=9.33+pull*.76
  magnet.color.setHex(b.used?0x725e48:b.mask===7?0x5affff:0xb5875e)
- for(const [i,{bulb,glow}] of halos.entries()){
+ for(const [i,{bulb,face,glow}] of halos.entries()){
   const active=!!(b.mask&(1<<i)),hit=b.last===i&&b.time-b.flash<.24
   bulb.color.setHex(hit?0xffffff:active?0x83fff1:0xffbb58)
-  glow.material.opacity=hit?.95:active?.34:.04
+  face.color.setHex(hit?0xffffff:active?0x83fff1:0xffcf57)
+  glow.material.opacity=hit?.95:active?.25:.14
   glow.material.color.copy(bulb.color)
-  $('hud').children[i].classList.toggle('on',active)
  }
  aim(b)
  renderer.setClearColor(0x0f191b)
@@ -2632,6 +2705,7 @@ function draw(){
  $('number').textContent='Ball '+b.num+' / 3'
  $('score').textContent=String(b.score).padStart(6,'0')
  $('task').textContent=prompt(b)
+ $('screen').classList.toggle('overview',!inside&&b.mode!=='ride')
  $('playback').hidden=!replay
  plunger.hidden=b.mode!=='ready'||replay
  $('cam').textContent=inside?'Table':'Cockpit'
@@ -2687,7 +2761,7 @@ function menu(){
  $('best').textContent='Mansion best  '+best.toLocaleString('en-US')
  const end=b.mode==='over'
  $('title').textContent=end?'Game over · '+b.score.toLocaleString('en-US'):'The Mansion'
- $('guide').textContent='Pull down and release, or hold Space. Light I, II and III to open the door. Complete four hoops or six garden targets for bonuses. In the hall, roll slowly onto the blue lift pad.'
+ $('guide').textContent='Pull down and release, or hold Space. Hit the gold numbered bumpers in any order to open the front door. Each turns turquoise and stays lit across balls. Complete four hoops or six garden targets for bonuses. In the hall, roll slowly onto the blue lift pad.'
  $('return').hidden=end
  if(!panel.open)panel.showModal()
 }
